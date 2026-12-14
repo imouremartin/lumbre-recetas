@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#C2593F" />
+  <meta name="theme-color" content="#EA580C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>Lumbre — Tu cocina compartida</title>
@@ -19,10 +19,10 @@
           colors: {
             paper: '#FAF7F2',
             card: '#FFFFFF',
-            sand: '#F2ECE1',
-            terracotta: { DEFAULT: '#C2593F', dark: '#A3442D', light: '#F8EAE6' },
-            sage: { DEFAULT: '#4A6B53', light: '#EBF2ED' },
-            ink: { DEFAULT: '#241E1A', muted: '#6E6359', soft: '#9C9085' }
+            sand: '#F3ECE2',
+            terracotta: { DEFAULT: '#EA580C', dark: '#C2410C', light: '#FFF1E6' },
+            sage: { DEFAULT: '#3F6B4E', light: '#EAF3ED' },
+            ink: { DEFAULT: '#231C18', muted: '#6B5E55', soft: '#9A8D82' }
           },
           fontFamily: {
             serif: ['Fraunces', 'Georgia', 'serif'],
@@ -33,8 +33,9 @@
     }
   </script>
   <style>
-    body { background-color: #FAF7F2; color: #241E1A; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #FAF7F2; color: #231C18; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
     .font-editorial { font-family: 'Fraunces', Georgia, serif; }
+    .lumbre-gradient { background: linear-gradient(135deg, #DC2626 0%, #EA580C 55%, #F59E0B 100%); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @media print {
@@ -48,15 +49,19 @@
 
   <!-- PANTALLA DE LOGIN -->
   <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center px-6 text-center">
-    <div class="w-16 h-16 rounded-2xl bg-terracotta text-paper flex items-center justify-center shadow-lg mb-6">
-      <svg class="w-9 h-9" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9.5 5.5 6 8.2 6 13a6 6 0 0 0 12 0c0-4.8-3.5-7.5-6-11zm0 15a2.5 2.5 0 0 1-2.5-2.5c0-1.7 1.3-3 2.5-4.5 1.2 1.5 2.5 2.8 2.5 4.5A2.5 2.5 0 0 1 12 17z"/></svg>
+    <div class="w-20 h-20 rounded-3xl lumbre-gradient text-amber-50 flex items-center justify-center shadow-xl shadow-orange-600/25 mb-6">
+      <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none">
+        <path d="M34 8C38 22 29 30 23 37C16 45 11 51 11 61C11 74 21 84 34 84C47 84 57 74 57 61C57 52 52 44 46 39C46 45 43 49 39 51C41 39 39 22 34 8Z" transform="scale(0.68) translate(12, 4)" fill="#FFFBEB"/>
+        <path d="M32 32C27 38 24 42 24 48C24 54 28 58 34 58C40 58 44 54 44 48C44 43 41 39 37 35C36 38 35 40 33 41C33 38 33 35 32 32Z" transform="scale(0.85) translate(5, 3)" fill="#F59E0B"/>
+      </svg>
     </div>
     <h1 class="font-editorial text-4xl font-semibold tracking-tight text-ink mb-2">Lumbre</h1>
-    <p class="text-ink-muted max-w-xs text-sm leading-relaxed mb-8">Vuestro recetario compartido, menú semanal y lista de la compra sincronizados en tiempo real.</p>
-    <button id="btn-google-login" class="flex items-center gap-3 bg-white border border-stone-200 hover:border-stone-300 px-6 py-3.5 rounded-2xl shadow-sm font-semibold text-sm text-ink transition active:scale-95">
+    <p class="text-ink-muted max-w-xs text-sm leading-relaxed mb-8">Tu recetario compartido, menú semanal y lista de la compra sincronizados en tiempo real</p>
+    <button id="btn-google-login" class="flex items-center gap-3 bg-white border border-stone-200 hover:border-orange-300 px-6 py-3.5 rounded-2xl shadow-sm font-semibold text-sm text-ink transition active:scale-95">
       <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google" />
       Continuar con Google
     </button>
+    <p id="login-status" class="text-xs text-ink-soft mt-3 hidden">Conectando con tu cuenta...</p>
     <p id="login-error" class="text-red-600 text-xs mt-4 max-w-xs hidden"></p>
   </div>
 
@@ -66,8 +71,11 @@
     <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-stone-200/70 no-print">
       <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('recipes')">
-          <div class="w-9 h-9 rounded-xl bg-terracotta text-paper flex items-center justify-center shadow-sm">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C9.5 5.5 6 8.2 6 13a6 6 0 0 0 12 0c0-4.8-3.5-7.5-6-11zm0 15a2.5 2.5 0 0 1-2.5-2.5c0-1.7 1.3-3 2.5-4.5 1.2 1.5 2.5 2.8 2.5 4.5A2.5 2.5 0 0 1 12 17z"/></svg>
+          <div class="w-9 h-9 rounded-xl lumbre-gradient text-amber-50 flex items-center justify-center shadow-sm shadow-orange-600/20">
+            <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none">
+              <path d="M34 8C38 22 29 30 23 37C16 45 11 51 11 61C11 74 21 84 34 84C47 84 57 74 57 61C57 52 52 44 46 39C46 45 43 49 39 51C41 39 39 22 34 8Z" transform="scale(0.68) translate(12, 4)" fill="#FFFBEB"/>
+              <path d="M32 32C27 38 24 42 24 48C24 54 28 58 34 58C40 58 44 54 44 48C44 43 41 39 37 35C36 38 35 40 33 41C33 38 33 35 32 32Z" transform="scale(0.85) translate(5, 3)" fill="#F59E0B"/>
+            </svg>
           </div>
           <div>
             <span class="font-editorial text-xl font-semibold tracking-tight block leading-none">Lumbre</span>
@@ -84,7 +92,7 @@
         </nav>
 
         <div class="flex items-center gap-2">
-          <button onclick="openNewRecipeModal()" class="bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm flex items-center gap-1.5 transition active:scale-95">
+          <button onclick="openNewRecipeModal()" class="bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm shadow-orange-600/20 flex items-center gap-1.5 transition active:scale-95">
             <span>+</span> Nueva receta
           </button>
           <button onclick="logoutUser()" title="Cerrar sesión" class="w-9 h-9 rounded-full overflow-hidden border border-stone-200 bg-sand flex items-center justify-center">
@@ -113,13 +121,9 @@
           </select>
         </div>
 
-        <!-- CATEGORÍAS -->
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="category-pills"></div>
-
-        <!-- FILTROS DE INGREDIENTE -->
         <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1" id="tag-pills"></div>
 
-        <!-- GRID DE RECETAS -->
         <div id="recipes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-1"></div>
         <div id="recipes-empty" class="hidden text-center py-14 bg-white rounded-2xl border border-stone-200/70">
           <p class="font-editorial text-xl text-ink mb-1">Aún no hay recetas aquí</p>
@@ -146,7 +150,6 @@
 
         <div id="planner-days" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
 
-        <!-- RECETAS ADICIONALES / COMODINES -->
         <div class="bg-white p-4 rounded-2xl border border-stone-200/80 space-y-3">
           <div class="flex items-center justify-between">
             <div>
@@ -181,7 +184,6 @@
             </div>
           </div>
 
-          <!-- AÑADIR PRODUCTO SUELTO -->
           <form onsubmit="addManualShoppingItem(event)" class="flex gap-2 pt-1">
             <input id="manual-shop-name" type="text" required placeholder="Añadir producto (ej: Leche, Pan...)" class="flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-terracotta" />
             <input id="manual-shop-qty" type="text" placeholder="Cant. (1)" class="w-20 bg-paper border border-stone-200 rounded-xl px-2.5 py-2 text-sm focus:outline-none" />
@@ -196,13 +198,13 @@
       <section id="view-settings" class="hidden space-y-4">
         <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
           <h2 class="font-editorial text-xl font-semibold">Motor de extracción IA</h2>
-          <p class="text-xs text-ink-muted leading-relaxed">Aquí conectarás la URL de tu microservicio gratuito (Render / Hugging Face) o tu clave de Gemini para extraer recetas directamente desde enlaces o vídeos.</p>
+          <p class="text-xs text-ink-muted leading-relaxed">Aquí conectarás la URL de tu microservicio gratuito o tu clave de Gemini para extraer recetas directamente desde enlaces o vídeos.</p>
           <div class="space-y-2">
             <label class="text-xs font-semibold text-ink">URL del servidor extractor (opcional por ahora)</label>
             <input id="extractor-url-input" type="url" placeholder="https://tu-extractor.onrender.com/extract" class="w-full bg-paper border border-stone-200 rounded-xl px-3 py-2 text-sm" />
           </div>
           <div class="space-y-2">
-            <label class="text-xs font-semibold text-ink">Gemini API Key (guardada solo en tu móvil para análisis directo de texto/vídeo/foto)</label>
+            <label class="text-xs font-semibold text-ink">Gemini API Key (guardada solo en tu móvil)</label>
             <input id="gemini-key-input" type="password" placeholder="AQ... o AIza..." class="w-full bg-paper border border-stone-200 rounded-xl px-3 py-2 text-sm" />
           </div>
           <button onclick="saveLocalSettings()" class="bg-terracotta text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Guardar configuración en este dispositivo</button>
@@ -246,7 +248,7 @@
   <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -262,6 +264,7 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
 
     // ESTADO GLOBAL
     window.state = {
@@ -281,7 +284,6 @@
     const TAGS = ['Todos', 'Carne', 'Pescado', 'Verduras', 'Frutas', 'Pasta/Arroz', 'Airfryer', 'Sin gluten', 'Rápida'];
     const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
-    // UTILIDADES UI
     window.showToast = (msg) => {
       const el = document.getElementById('toast');
       el.textContent = msg;
@@ -298,7 +300,6 @@
       document.getElementById('modal-backdrop').classList.add('hidden');
     };
 
-    // COMPRESIÓN DE IMAGEN PARA FIRESTORE (GRATIS SIN STORAGE)
     window.compressImageFile = (file) => new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -318,12 +319,28 @@
       reader.readAsDataURL(file);
     });
 
-    // AUTH
+    // AUTH ADAPTADO A MÓVIL/PWA Y DESKTOP
+    getRedirectResult(auth).catch((err) => {
+      const errEl = document.getElementById('login-error');
+      errEl.textContent = 'Error al volver de Google: ' + err.message;
+      errEl.classList.remove('hidden');
+    });
+
     document.getElementById('btn-google-login').onclick = async () => {
+      const errEl = document.getElementById('login-error');
+      const statusEl = document.getElementById('login-status');
+      errEl.classList.add('hidden');
+      statusEl.classList.remove('hidden');
+
+      const isMobileOrPWA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(display-mode: standalone)').matches;
       try {
-        await signInWithPopup(auth, provider);
+        if (isMobileOrPWA) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          await signInWithPopup(auth, provider);
+        }
       } catch (err) {
-        const errEl = document.getElementById('login-error');
+        statusEl.classList.add('hidden');
         errEl.textContent = 'No se pudo iniciar sesión: ' + err.message;
         errEl.classList.remove('hidden');
       }
@@ -332,6 +349,7 @@
     window.logoutUser = () => signOut(auth);
 
     onAuthStateChanged(auth, (user) => {
+      document.getElementById('login-status').classList.add('hidden');
       if (user) {
         state.user = user;
         document.getElementById('login-screen').classList.add('hidden');
@@ -504,7 +522,6 @@
               <button onclick="openSendToShopModal('${r.id}')" class="ml-auto bg-sage text-white text-xs font-semibold px-3.5 py-2 rounded-xl no-print">🛒 Añadir a la compra</button>
             </div>
 
-            <!-- SUBPESTAÑAS RECETA / HISTORIAL -->
             <div class="flex gap-2 border-b border-stone-200 pb-2 no-print">
               <button onclick="state.detailTab='recipe';renderRecipeDetail('${r.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg ${state.detailTab==='recipe'?'bg-ink text-white':'text-ink-muted'}">Ingredientes y Pasos</button>
               <button onclick="state.detailTab='history';renderRecipeDetail('${r.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg ${state.detailTab==='history'?'bg-ink text-white':'text-ink-muted'}">Historial de cambios (${(r.history||[]).length})</button>
@@ -515,7 +532,7 @@
                 <div class="md:col-span-1 space-y-2.5">
                   <h3 class="font-editorial text-xl font-semibold">Ingredientes</h3>
                   <ul class="space-y-2">
-                    ${(r.ingredients || []).map((ing, idx) => {
+                    ${(r.ingredients || []).map((ing) => {
                       const scaled = ing.qty ? Math.round(ing.qty * ratio * 10) / 10 : '';
                       return `
                         <li class="flex items-start gap-2.5 text-sm p-2 rounded-xl bg-paper/70">
@@ -548,7 +565,6 @@
                 </div>
               </div>
 
-              <!-- NOTAS PERSONALES -->
               <div class="bg-sand/60 p-4 rounded-2xl space-y-2">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-ink-muted">Notas de cocina</h4>
                 <textarea id="recipe-notes-box" rows="2" placeholder="Apunta trucos para la próxima vez..." class="w-full bg-white border border-stone-200 rounded-xl p-2.5 text-sm">${r.notes || ''}</textarea>
@@ -559,7 +575,6 @@
                 <button onclick="deleteRecipe('${r.id}')" class="text-xs text-red-600 font-semibold hover:underline">Eliminar receta</button>
               </div>
             ` : `
-              <!-- HISTORIAL Y TRAZABILIDAD -->
               <div class="space-y-3">
                 <div class="p-3.5 rounded-2xl bg-sage-light text-xs text-sage">
                   Creada originalmente por <strong>${r.createdBy?.name || r.createdBy?.email}</strong> el ${new Date(r.createdAt || Date.now()).toLocaleString('es-ES')}.
@@ -591,7 +606,7 @@
       `;
     };
 
-    // CREAR Y EDITAR RECETAS (CON TRAZABILIDAD ANTES/DESPUÉS)
+    // CREAR Y EDITAR RECETAS
     window.openNewRecipeModal = () => {
       openModal(`
         <div class="flex items-center justify-between">
@@ -804,7 +819,7 @@
       showToast('Receta eliminada');
     };
 
-    // IMPORTADOR IA (CON SERVIDOR O GEMINI API DIRECTO)
+    // IMPORTADOR IA
     window.runAIImport = async () => {
       const url = document.getElementById('imp-url').value.trim();
       const desc = document.getElementById('imp-desc').value.trim();
@@ -920,7 +935,7 @@
       showToast(`${picks.length} ingredientes añadidos a la compra`);
     };
 
-    // LISTA DE LA COMPRA CON PRECIOS (€/UD Y €/KG)
+    // LISTA DE LA COMPRA
     window.renderShopping = () => {
       const pendingCount = state.shopping.filter(i => !i.checked).length;
       ['cart-badge-desk', 'cart-badge-mob'].forEach(id => {
