@@ -112,14 +112,28 @@
           <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Ajustes</button>
         </nav>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 relative">
           <button onclick="openNewRecipeModal()" class="bg-terracotta hover:bg-terracotta-dark text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-sm shadow-orange-600/20 flex items-center gap-1.5 transition active:scale-95">
-            <span>+</span> Nueva receta
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            Nueva receta
           </button>
-          <button onclick="logoutUser()" title="Cerrar sesión" class="w-9 h-9 rounded-full overflow-hidden border border-stone-200 bg-sand flex items-center justify-center">
+
+          <!-- BOTÓN PERFIL + MENÚ DESPLEGABLE -->
+          <button id="profile-btn" onclick="toggleProfileMenu(event)" class="w-9 h-9 rounded-full overflow-hidden border-2 border-orange-200 bg-sand flex items-center justify-center focus:outline-none">
             <img id="user-avatar" src="" alt="" class="w-full h-full object-cover hidden" />
             <span id="user-initial" class="text-xs font-bold text-ink">U</span>
           </button>
+
+          <div id="profile-menu" class="hidden absolute right-0 top-12 w-60 bg-white rounded-2xl shadow-xl border border-stone-200/90 p-3.5 z-50 text-left space-y-2.5">
+            <div class="border-b border-stone-100 pb-2.5">
+              <p id="profile-name" class="text-sm font-bold text-ink truncate">Usuario</p>
+              <p id="profile-email" class="text-[11px] text-ink-muted truncate">correo@gmail.com</p>
+            </div>
+            <button onclick="logoutUser()" class="w-full flex items-center gap-2 text-xs font-semibold text-red-600 hover:bg-red-50 px-2.5 py-2 rounded-xl transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+              Cerrar sesión
+            </button>
+          </div>
         </div>
       </div>
     </header>
@@ -129,8 +143,10 @@
       <section id="view-recipes" class="space-y-4">
         <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
-            <input id="search-input" type="text" oninput="renderRecipes()" placeholder="Buscar receta o qué tengo en la nevera (ej: pollo, calabacín)..." class="w-full bg-white border border-stone-200 rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:border-terracotta" />
-            <span class="absolute left-3 top-2.5 text-ink-soft">🔍</span>
+            <input id="search-input" type="text" oninput="renderRecipes()" placeholder="Buscar receta o qué tengo en la nevera (ej: pollo, calabacín)..." class="w-full bg-white border border-stone-200 rounded-xl pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:border-terracotta" />
+            <span class="absolute left-3 top-2.5 text-ink-soft">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </span>
           </div>
           <select id="sort-select" onchange="renderRecipes()" class="bg-white border border-stone-200 rounded-xl px-3 py-2.5 text-sm text-ink focus:outline-none">
             <option value="recent">Más recientes</option>
@@ -145,6 +161,9 @@
 
         <div id="recipes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-1"></div>
         <div id="recipes-empty" class="hidden text-center py-14 bg-white rounded-2xl border border-stone-200/70">
+          <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-terracotta-light text-terracotta flex items-center justify-center">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11h16M6 11v6a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-6M9 7V5M15 7V5"/></svg>
+          </div>
           <p class="font-editorial text-xl text-ink mb-1">Aún no hay recetas aquí</p>
           <p class="text-sm text-ink-muted mb-4">Pega un enlace de TikTok/Instagram o crea vuestra primera receta.</p>
           <button onclick="openNewRecipeModal()" class="bg-terracotta text-white text-sm font-semibold px-4 py-2 rounded-xl">+ Añadir primera receta</button>
@@ -155,30 +174,22 @@
       <section id="view-detail" class="hidden space-y-5 print-clean"></section>
 
       <!-- VISTA 3: MENÚ SEMANAL -->
-      <section id="view-planner" class="hidden space-y-5">
+      <section id="view-planner" class="hidden space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-stone-200/80">
           <div>
             <h2 class="font-editorial text-2xl font-semibold">Menú semanal</h2>
-            <p class="text-xs text-ink-muted">Organiza comidas, cenas y recetas comodín para comprar todo junto.</p>
+            <p class="text-xs text-ink-muted">Planifica las 5 tomas del día y asigna si es para ti, tu pareja o ambos.</p>
           </div>
           <div class="flex gap-2">
             <button onclick="clearWeekPlan()" class="px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-ink-muted hover:bg-sand">Limpiar</button>
-            <button onclick="openWeeklyShopModal()" class="px-4 py-2 rounded-xl bg-sage text-white text-xs sm:text-sm font-semibold shadow-sm hover:opacity-95">🛒 Comprar semana</button>
+            <button onclick="openWeeklyShopModal()" class="px-4 py-2 rounded-xl bg-sage text-white text-xs sm:text-sm font-semibold shadow-sm hover:opacity-95 flex items-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
+              Comprar semana
+            </button>
           </div>
         </div>
 
-        <div id="planner-days" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-
-        <div class="bg-white p-4 rounded-2xl border border-stone-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="font-editorial text-lg font-semibold">Recetas adicionales / Comodines</h3>
-              <p class="text-xs text-ink-muted">Por si un día improvisáis o cambiáis el plan.</p>
-            </div>
-            <button onclick="openSlotPicker('extras', 0)" class="text-xs font-semibold bg-sand hover:bg-stone-200 px-3 py-1.5 rounded-xl">+ Añadir comodín</button>
-          </div>
-          <div id="planner-extras" class="flex flex-wrap gap-2"></div>
-        </div>
+        <div id="planner-days" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </section>
 
       <!-- VISTA 4: LISTA DE LA COMPRA -->
@@ -213,44 +224,41 @@
         <div id="shopping-list-container" class="space-y-3"></div>
       </section>
 
-      <!-- VISTA 5: AJUSTES Y EXTRACTOR -->
+      <!-- VISTA 5: AJUSTES -->
       <section id="view-settings" class="hidden space-y-4">
         <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
-          <h2 class="font-editorial text-xl font-semibold">Motor de extracción IA</h2>
-          <p class="text-xs text-ink-muted leading-relaxed">Aquí conectarás la URL de tu microservicio gratuito o tu clave de Gemini para extraer recetas directamente desde enlaces o vídeos.</p>
-          <div class="space-y-2">
-            <label class="text-xs font-semibold text-ink">URL del servidor extractor (opcional por ahora)</label>
-            <input id="extractor-url-input" type="url" placeholder="https://tu-extractor.onrender.com/extract" class="w-full bg-paper border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-terracotta-light text-terracotta flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </div>
+            <div>
+              <h3 class="font-editorial text-lg font-semibold">Copia de seguridad de Lumbre</h3>
+              <p class="text-xs text-ink-muted">Descarga todas vuestras recetas en un archivo JSON para guardarlas a salvo.</p>
+            </div>
           </div>
-          <div class="space-y-2">
-            <label class="text-xs font-semibold text-ink">Gemini API Key (guardada solo en tu móvil)</label>
-            <input id="gemini-key-input" type="password" placeholder="AQ... o AIza..." class="w-full bg-paper border border-stone-200 rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <button onclick="saveLocalSettings()" class="bg-terracotta text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Guardar configuración en este dispositivo</button>
-        </div>
-
-        <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
-          <h3 class="font-editorial text-lg font-semibold">Copia de seguridad del recetario</h3>
-          <p class="text-xs text-ink-muted">Descarga todas vuestras recetas en un archivo JSON.</p>
-          <button onclick="exportBackupJSON()" class="bg-sand hover:bg-stone-200 text-ink text-xs font-semibold px-4 py-2.5 rounded-xl">Descargar copia JSON</button>
+          <button onclick="exportBackupJSON()" class="bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition">Descargar copia de Lumbre (.json)</button>
         </div>
       </section>
     </main>
 
-    <!-- NAVEGACIÓN INFERIOR MÓVIL -->
+    <!-- NAVEGACIÓN INFERIOR MÓVIL CON ICONOS ESTILO LUMBRE -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-stone-200 flex justify-around py-2 z-30 no-print">
-      <button onclick="switchTab('recipes')" data-tab="recipes" class="tab-btn flex flex-col items-center text-[11px] font-medium px-3 py-1 rounded-xl">
-        <span class="text-lg">📖</span>Mis recetas
+      <button onclick="switchTab('recipes')" data-tab="recipes" class="tab-btn flex flex-col items-center gap-0.5 text-[11px] font-medium px-3 py-1 rounded-xl">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6M9 11h4"/></svg>
+        Mis recetas
       </button>
-      <button onclick="switchTab('planner')" data-tab="planner" class="tab-btn flex flex-col items-center text-[11px] font-medium px-3 py-1 rounded-xl">
-        <span class="text-lg">📅</span>Menú
+      <button onclick="switchTab('planner')" data-tab="planner" class="tab-btn flex flex-col items-center gap-0.5 text-[11px] font-medium px-3 py-1 rounded-xl">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Menú
       </button>
-      <button onclick="switchTab('shopping')" data-tab="shopping" class="tab-btn relative flex flex-col items-center text-[11px] font-medium px-3 py-1 rounded-xl">
-        <span class="text-lg">🛒</span>Compra
+      <button onclick="switchTab('shopping')" data-tab="shopping" class="tab-btn relative flex flex-col items-center gap-0.5 text-[11px] font-medium px-3 py-1 rounded-xl">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
+        Compra
         <span id="cart-badge-mob" class="absolute top-0.5 right-1.5 text-[10px] bg-terracotta text-white px-1.5 rounded-full hidden">0</span>
       </button>
-      <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn flex flex-col items-center text-[11px] font-medium px-3 py-1 rounded-xl">
-        <span class="text-lg">⚙️</span>Ajustes
+      <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn flex flex-col items-center gap-0.5 text-[11px] font-medium px-3 py-1 rounded-xl">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        Ajustes
       </button>
     </nav>
   </div>
@@ -267,7 +275,7 @@
   <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -281,15 +289,21 @@
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
+
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
+    window.LUMBRE_GEMINI_KEY = "";
+    window.LUMBRE_EXTRACTOR_URL = "";
+
     window.state = {
       user: null,
+      members: {},
       recipes: [],
       shopping: [],
-      planner: { days: {}, extras: [] },
+      planner: { days: {} },
       category: 'Todas',
       tag: 'Todos',
       activeRecipeId: null,
@@ -301,6 +315,14 @@
     const CATEGORIES = ['Todas', 'Entrantes', 'Primeros', 'Segundos', 'Postres', 'Otros'];
     const TAGS = ['Todos', 'Carne', 'Pescado', 'Verduras', 'Frutas', 'Pasta/Arroz', 'Airfryer', 'Sin gluten', 'Rápida'];
     const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+    const MEAL_SLOTS = [
+      { key: 'breakfast', label: 'Desayuno', icon: `<svg class="w-3.5 h-3.5 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>` },
+      { key: 'aperitif', label: 'Aperitivo', icon: `<svg class="w-3.5 h-3.5 text-orange-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 22h8"/><path d="M12 11v11"/><path d="m19 3-7 8-7-8Z"/></svg>` },
+      { key: 'lunch', label: 'Comida', icon: `<svg class="w-3.5 h-3.5 text-terracotta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>` },
+      { key: 'snack', label: 'Merienda', icon: `<svg class="w-3.5 h-3.5 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>` },
+      { key: 'dinner', label: 'Cena', icon: `<svg class="w-3.5 h-3.5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>` }
+    ];
 
     window.showToast = (msg) => {
       const el = document.getElementById('toast');
@@ -317,6 +339,18 @@
     window.closeModal = () => {
       document.getElementById('modal-backdrop').classList.add('hidden');
     };
+
+    window.toggleProfileMenu = (e) => {
+      e.stopPropagation();
+      document.getElementById('profile-menu').classList.toggle('hidden');
+    };
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('profile-menu');
+      const btn = document.getElementById('profile-btn');
+      if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
 
     window.compressImageFile = (file) => new Promise((resolve) => {
       const reader = new FileReader();
@@ -337,7 +371,6 @@
       reader.readAsDataURL(file);
     });
 
-    // POPUP DIRECTO SIN AWAIT PREVIO PARA NO PERDER EL GESTO EN ANDROID
     document.getElementById('btn-google-login').onclick = () => {
       const errEl = document.getElementById('login-error');
       const statusEl = document.getElementById('login-status');
@@ -350,35 +383,45 @@
         .catch((err) => {
           statusEl.classList.add('hidden');
           btn.disabled = false;
-          let msg = `Error (${err.code || 'desconocido'}): ${err.message}`;
-          if (err.code === 'auth/unauthorized-domain') {
-            msg = '⚠️ Falta autorizar el dominio imouremartin.github.io en Firebase → Authentication → Settings → Dominios autorizados.';
-          } else if (err.code === 'auth/operation-not-allowed') {
-            msg = '⚠️ El inicio de sesión con Google está desactivado en Firebase → Authentication → Sign-in method.';
-          }
-          errEl.textContent = msg;
+          errEl.textContent = `Error (${err.code || 'auth'}): ${err.message}`;
           errEl.classList.remove('hidden');
         });
     };
 
-    window.logoutUser = () => signOut(auth);
+    window.logoutUser = () => {
+      document.getElementById('profile-menu').classList.add('hidden');
+      signOut(auth);
+    };
 
-    onAuthStateChanged(auth, (user) => {
+    onAuthStateChanged(auth, async (user) => {
       document.getElementById('login-status').classList.add('hidden');
       document.getElementById('btn-google-login').disabled = false;
       if (user) {
         state.user = user;
         document.getElementById('login-screen').classList.add('hidden');
         document.getElementById('app-shell').classList.remove('hidden');
+
+        const displayName = user.displayName || user.email.split('@')[0];
+        document.getElementById('profile-name').textContent = displayName;
+        document.getElementById('profile-email').textContent = user.email;
+
         if (user.photoURL) {
           const av = document.getElementById('user-avatar');
           av.src = user.photoURL;
           av.classList.remove('hidden');
           document.getElementById('user-initial').classList.add('hidden');
         } else {
-          document.getElementById('user-initial').textContent = (user.displayName || user.email)[0].toUpperCase();
+          document.getElementById('user-initial').textContent = displayName[0].toUpperCase();
         }
-        loadLocalSettings();
+
+        const safeKey = user.email.replace(/\./g, '_');
+        setDoc(doc(db, 'shared', 'members'), {
+          [safeKey]: {
+            email: user.email,
+            name: displayName.split(' ')[0]
+          }
+        }, { merge: true }).catch(() => {});
+
         initRealtimeListeners();
         switchTab('recipes');
       } else {
@@ -389,6 +432,14 @@
     });
 
     function initRealtimeListeners() {
+      // Lectura privada y segura de la configuración IA guardada en Firestore (shared/config)
+      onSnapshot(doc(db, 'shared', 'config'), (snap) => {
+        if (snap.exists()) {
+          window.LUMBRE_GEMINI_KEY = snap.data().geminiKey || "";
+          window.LUMBRE_EXTRACTOR_URL = snap.data().extractorUrl || "";
+        }
+      });
+
       onSnapshot(query(collection(db, 'recipes'), orderBy('createdAt', 'desc')), (snap) => {
         state.recipes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderRecipes();
@@ -409,6 +460,23 @@
         if (snap.exists()) state.planner = snap.data();
         renderPlanner();
       });
+
+      onSnapshot(doc(db, 'shared', 'members'), (snap) => {
+        if (snap.exists()) state.members = snap.data();
+        renderPlanner();
+      });
+    }
+
+    function getPeopleLabels() {
+      const myEmail = state.user?.email || '';
+      const myName = (state.user?.displayName || myEmail.split('@')[0]).split(' ')[0];
+      const all = Object.values(state.members || {});
+      const partner = all.find(m => m.email && m.email !== myEmail);
+      return {
+        me: myName || 'Yo',
+        partner: partner ? partner.name : 'Pareja',
+        both: 'Ambos'
+      };
     }
 
     window.switchTab = (tab) => {
@@ -426,6 +494,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    // RENDER CATÁLOGO
     window.renderRecipes = () => {
       const catEl = document.getElementById('category-pills');
       catEl.innerHTML = CATEGORIES.map(c => `
@@ -466,8 +535,12 @@
       grid.innerHTML = list.map(r => `
         <article onclick="openRecipeDetail('${r.id}')" class="bg-white rounded-2xl overflow-hidden border border-stone-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col">
           <div class="h-40 bg-sand relative overflow-hidden">
-            ${r.coverImage ? `<img src="${r.coverImage}" class="w-full h-full object-cover" />` : `<div class="w-full h-full flex items-center justify-center text-4xl">🍲</div>`}
-            <span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-xs text-[11px] font-semibold px-2.5 py-0.5 rounded-full text-ink">${r.category || 'Otros'}</span>
+            ${r.coverImage ? `<img src="${r.coverImage}" class="w-full h-full object-cover" />` : `
+              <div class="w-full h-full flex items-center justify-center text-terracotta/50">
+                <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 11h16M6 11v6a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-6M9 7V5M15 7V5"/></svg>
+              </div>
+            `}
+            <span class="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-xs text-[11px] font-semibold px-2.5 py-0.5 rounded-full text-ink">${r.category || 'Otros'}</span>
             ${r.sourcePlatform ? `<span class="absolute top-2.5 right-2.5 bg-ink/80 text-white text-[10px] font-medium px-2 py-0.5 rounded-full">${r.sourcePlatform}</span>` : ''}
           </div>
           <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
@@ -478,7 +551,17 @@
               </div>
             </div>
             <div class="flex items-center justify-between text-xs text-ink-muted pt-2 border-t border-stone-100">
-              <span>⏱ ${r.prepTime || 20} min · 🍽 ${r.servings || 2} rac.</span>
+              <span class="inline-flex items-center gap-2">
+                <span class="inline-flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5 text-terracotta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                  ${r.prepTime || 20} min
+                </span>
+                <span>·</span>
+                <span class="inline-flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5 text-ink-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+                  ${r.servings || 2} rac.
+                </span>
+              </span>
               <span class="text-[11px] text-ink-soft">Por ${(r.createdBy?.name || 'Vosotros').split(' ')[0]}</span>
             </div>
           </div>
@@ -486,6 +569,7 @@
       `).join('');
     };
 
+    // DETALLE DE RECETA
     window.openRecipeDetail = (id) => {
       state.activeRecipeId = id;
       state.detailTab = 'recipe';
@@ -503,12 +587,21 @@
       const container = document.getElementById('view-detail');
 
       container.innerHTML = `
-        <div class="flex items-center justify-between no-print">
-          <button onclick="switchTab('recipes')" class="text-xs font-semibold bg-white border border-stone-200 px-3 py-2 rounded-xl hover:bg-sand">← Volver a mis recetas</button>
-          <div class="flex gap-2">
-            <button onclick="toggleWakeLock()" id="btn-wakelock" class="text-xs font-semibold bg-white border border-stone-200 px-3 py-2 rounded-xl">☀️ Pantalla fija</button>
-            <button onclick="window.print()" class="text-xs font-semibold bg-white border border-stone-200 px-3 py-2 rounded-xl">📄 Exportar PDF</button>
-            <button onclick="openEditRecipeModal('${r.id}')" class="text-xs font-semibold bg-ink text-white px-3 py-2 rounded-xl">✏️ Editar</button>
+        <div class="flex items-center justify-between gap-2 no-print">
+          <button onclick="switchTab('recipes')" class="text-xs font-semibold bg-white border border-stone-200 px-3 py-2 rounded-xl hover:bg-sand">← Volver</button>
+          <div class="flex gap-1.5">
+            <button onclick="toggleWakeLock()" id="btn-wakelock" class="text-xs font-semibold bg-white border border-stone-200 px-3 py-2 rounded-xl inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+              Pantalla fija
+            </button>
+            <button onclick="window.print()" class="text-xs font-semibold bg-white border border-stone-200 px-3 py-2 rounded-xl inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-ink-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              PDF
+            </button>
+            <button onclick="openEditRecipeModal('${r.id}')" class="text-xs font-semibold bg-ink text-white px-3 py-2 rounded-xl inline-flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              Editar
+            </button>
           </div>
         </div>
 
@@ -524,14 +617,20 @@
             <h1 class="font-editorial text-3xl sm:text-4xl font-semibold text-ink">${r.title}</h1>
 
             <div class="flex flex-wrap items-center gap-4 bg-paper p-3.5 rounded-2xl border border-stone-200/60 text-sm">
-              <div>⏱ <strong>${r.prepTime || 20} min</strong></div>
+              <div class="inline-flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-terracotta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                <strong>${r.prepTime || 20} min</strong>
+              </div>
               <div class="flex items-center gap-2 no-print">
-                <span>🍽 Raciones:</span>
+                <span>Raciones:</span>
                 <button onclick="state.scaleServings=Math.max(1,state.scaleServings-1);renderRecipeDetail('${r.id}')" class="w-7 h-7 rounded-lg bg-white border border-stone-300 font-bold">-</button>
                 <strong class="w-5 text-center">${state.scaleServings}</strong>
                 <button onclick="state.scaleServings=state.scaleServings+1;renderRecipeDetail('${r.id}')" class="w-7 h-7 rounded-lg bg-white border border-stone-300 font-bold">+</button>
               </div>
-              <button onclick="openSendToShopModal('${r.id}')" class="ml-auto bg-sage text-white text-xs font-semibold px-3.5 py-2 rounded-xl no-print">🛒 Añadir a la compra</button>
+              <button onclick="openSendToShopModal('${r.id}')" class="ml-auto bg-sage text-white text-xs font-semibold px-3.5 py-2 rounded-xl no-print inline-flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
+                Añadir a la compra
+              </button>
             </div>
 
             <div class="flex gap-2 border-b border-stone-200 pb-2 no-print">
@@ -618,6 +717,7 @@
       `;
     };
 
+    // CREAR Y EDITAR RECETAS
     window.openNewRecipeModal = () => {
       openModal(`
         <div class="flex items-center justify-between">
@@ -830,11 +930,10 @@
       showToast('Receta eliminada');
     };
 
+    // IMPORTADOR IA LEYENDO DIRECTAMENTE DESDE FIRESTORE PRIVADO (shared/config)
     window.runAIImport = async () => {
       const url = document.getElementById('imp-url').value.trim();
       const desc = document.getElementById('imp-desc').value.trim();
-      const serverUrl = localStorage.getItem('lumbre_extractor_url');
-      const geminiKey = localStorage.getItem('lumbre_gemini_key');
       const btn = document.getElementById('btn-ai-import');
 
       if (!url && !desc) return showToast('Pega un enlace o el texto de la receta');
@@ -843,16 +942,16 @@
 
       try {
         let data = null;
-        if (url && serverUrl) {
-          const res = await fetch(serverUrl, {
+        if (url && window.LUMBRE_EXTRACTOR_URL) {
+          const res = await fetch(window.LUMBRE_EXTRACTOR_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url })
           });
           data = await res.json();
-        } else if (geminiKey && (desc || url)) {
+        } else if (window.LUMBRE_GEMINI_KEY && (desc || url)) {
           const prompt = `Extrae esta receta en JSON puro sin markdown con esta estructura exacta: {"title":"","category":"Entrantes|Primeros|Segundos|Postres|Otros","prepTime":20,"servings":2,"tags":["Carne"],"ingredients":[{"qty":200,"unit":"g","name":"pollo"}],"steps":[{"text":"Paso 1"}]}. Texto/URL: ${desc || url}`;
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${window.LUMBRE_GEMINI_KEY}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
@@ -861,7 +960,7 @@
           const raw = json.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
           data = JSON.parse(raw);
         } else {
-          showToast('Configura tu Gemini Key o servidor en Ajustes');
+          showToast('No se encontró clave IA en Firestore; rellena la ficha abajo');
           btn.textContent = '✨ Extraer receta automáticamente';
           btn.disabled = false;
           return;
@@ -896,6 +995,7 @@
       btn.disabled = false;
     };
 
+    // SELECCIÓN PREVIA AL ENVIAR A LA COMPRA
     window.openSendToShopModal = (recipeId) => {
       const r = state.recipes.find(x => x.id === recipeId);
       const ratio = (state.scaleServings || r.servings || 2) / (r.servings || 2);
@@ -944,6 +1044,7 @@
       showToast(`${picks.length} ingredientes añadidos a la compra`);
     };
 
+    // LISTA DE LA COMPRA
     window.renderShopping = () => {
       const pendingCount = state.shopping.filter(i => !i.checked).length;
       ['cart-badge-desk', 'cart-badge-mob'].forEach(id => {
@@ -1010,93 +1111,136 @@
       }
     };
 
+    // MENÚ SEMANAL CON 5 TOMAS Y ASIGNACIÓN DE PERSONA
+    function formatAssigneeLabel(forEmail) {
+      if (!forEmail || forEmail === 'both') return 'Ambos';
+      const myEmail = state.user?.email || '';
+      if (forEmail === myEmail) {
+        return (state.user?.displayName || myEmail.split('@')[0]).split(' ')[0];
+      }
+      const safeKey = forEmail.replace(/\./g, '_');
+      return state.members?.[safeKey]?.name || forEmail.split('@')[0];
+    }
+
     window.renderPlanner = () => {
       const daysContainer = document.getElementById('planner-days');
       if (!daysContainer) return;
+
       daysContainer.innerHTML = DAYS.map(day => {
-        const slot = state.planner.days?.[day] || {};
-        const lunch = state.recipes.find(r => r.id === slot.lunch);
-        const dinner = state.recipes.find(r => r.id === slot.dinner);
+        const daySlots = state.planner.days?.[day] || {};
         return `
           <div class="bg-white p-4 rounded-2xl border border-stone-200/80 space-y-2.5">
-            <h3 class="font-editorial text-lg font-semibold text-ink">${day}</h3>
-            <div class="space-y-2 text-xs">
-              <div class="flex items-center justify-between bg-paper p-2.5 rounded-xl">
-                <span class="text-ink-muted font-medium">☀️ Comida:</span>
-                ${lunch ? `<span class="font-semibold text-ink truncate max-w-[160px]">${lunch.title}</span><button onclick="setPlannerSlot('${day}','lunch',null)" class="text-red-500 ml-1">✕</button>`
-                        : `<button onclick="openSlotPicker('${day}','lunch')" class="text-terracotta font-semibold">+ Elegir</button>`}
-              </div>
-              <div class="flex items-center justify-between bg-paper p-2.5 rounded-xl">
-                <span class="text-ink-muted font-medium">🌙 Cena:</span>
-                ${dinner ? `<span class="font-semibold text-ink truncate max-w-[160px]">${dinner.title}</span><button onclick="setPlannerSlot('${day}','dinner',null)" class="text-red-500 ml-1">✕</button>`
-                         : `<button onclick="openSlotPicker('${day}','dinner')" class="text-terracotta font-semibold">+ Elegir</button>`}
-              </div>
+            <h3 class="font-editorial text-lg font-semibold text-ink border-b border-stone-100 pb-1.5">${day}</h3>
+            <div class="space-y-1.5 text-xs">
+              ${MEAL_SLOTS.map(slot => {
+                const rawVal = daySlots[slot.key];
+                const recipeId = typeof rawVal === 'string' ? rawVal : rawVal?.recipeId;
+                const assignedTo = typeof rawVal === 'object' ? rawVal?.for : 'both';
+                const rec = recipeId ? state.recipes.find(r => r.id === recipeId) : null;
+
+                return `
+                  <div class="flex items-center justify-between gap-2 bg-paper px-2.5 py-2 rounded-xl">
+                    <span class="text-ink-muted font-medium inline-flex items-center gap-1.5 shrink-0">
+                      ${slot.icon}
+                      ${slot.label}:
+                    </span>
+                    ${rec ? `
+                      <div class="flex items-center gap-1.5 min-w-0 justify-end">
+                        <span class="font-semibold text-ink truncate max-w-[130px] cursor-pointer hover:underline" onclick="openRecipeDetail('${rec.id}')">${rec.title}</span>
+                        <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${assignedTo === 'both' ? 'bg-terracotta-light text-terracotta' : 'bg-sage-light text-sage'}">${formatAssigneeLabel(assignedTo)}</span>
+                        <button onclick="setPlannerSlot('${day}','${slot.key}',null,'both')" class="text-stone-400 hover:text-red-500 ml-0.5 shrink-0">✕</button>
+                      </div>
+                    ` : `
+                      <button onclick="openSlotPicker('${day}','${slot.key}')" class="text-terracotta font-semibold hover:underline">+ Elegir</button>
+                    `}
+                  </div>
+                `;
+              }).join('')}
             </div>
           </div>
         `;
       }).join('');
-
-      const extrasEl = document.getElementById('planner-extras');
-      const extras = (state.planner.extras || []).map(id => state.recipes.find(r => r.id === id)).filter(Boolean);
-      extrasEl.innerHTML = extras.length
-        ? extras.map(r => `<span class="inline-flex items-center gap-1.5 bg-terracotta-light text-terracotta text-xs font-semibold px-3 py-1.5 rounded-full">${r.title} <button onclick="removeExtraRecipe('${r.id}')">✕</button></span>`).join('')
-        : `<span class="text-xs text-ink-soft">Ninguna receta comodín añadida esta semana.</span>`;
     };
 
-    window.openSlotPicker = (target, meal) => {
+    window.pickerAssignee = 'both';
+    window.openSlotPicker = (day, mealKey) => {
+      window.pickerAssignee = 'both';
+      const labels = getPeopleLabels();
+      const myEmail = state.user?.email || '';
+      const partnerObj = Object.values(state.members || {}).find(m => m.email && m.email !== myEmail);
+      const partnerEmail = partnerObj ? partnerObj.email : 'partner';
+
       openModal(`
         <div class="flex items-center justify-between">
-          <h3 class="font-editorial text-xl font-semibold">Elige una receta</h3>
+          <h3 class="font-editorial text-xl font-semibold">${day} — ${MEAL_SLOTS.find(m=>m.key===mealKey)?.label || ''}</h3>
           <button onclick="closeModal()" class="text-xl text-ink-muted">✕</button>
         </div>
-        <div class="space-y-2 max-h-80 overflow-y-auto">
-          ${state.recipes.map(r => `
-            <button onclick="setPlannerSlot('${target}','${meal}','${r.id}')" class="w-full text-left p-3 rounded-xl bg-white border border-stone-200 hover:border-terracotta flex justify-between items-center">
+
+        <div class="bg-sand/70 p-3 rounded-2xl space-y-2">
+          <span class="text-xs font-semibold text-ink block">¿Para quién es esta toma?</span>
+          <div class="grid grid-cols-3 gap-2" id="assignee-selector">
+            <button type="button" onclick="selectPickerAssignee('both', this)" class="assignee-opt bg-terracotta text-white text-xs font-semibold py-2 rounded-xl transition">${labels.both}</button>
+            <button type="button" onclick="selectPickerAssignee('${myEmail}', this)" class="assignee-opt bg-white border border-stone-200 text-ink text-xs font-semibold py-2 rounded-xl transition">${labels.me}</button>
+            <button type="button" onclick="selectPickerAssignee('${partnerEmail}', this)" class="assignee-opt bg-white border border-stone-200 text-ink text-xs font-semibold py-2 rounded-xl transition">${labels.partner}</button>
+          </div>
+        </div>
+
+        <div class="space-y-2 max-h-72 overflow-y-auto">
+          ${state.recipes.length ? state.recipes.map(r => `
+            <button onclick="setPlannerSlot('${day}','${mealKey}','${r.id}', window.pickerAssignee)" class="w-full text-left p-3 rounded-xl bg-white border border-stone-200 hover:border-terracotta flex justify-between items-center transition">
               <span class="font-semibold text-sm">${r.title}</span>
               <span class="text-xs text-ink-muted">${r.category}</span>
             </button>
-          `).join('')}
+          `).join('') : `<p class="text-xs text-ink-muted text-center py-6">Aún no tenéis recetas guardadas.</p>`}
         </div>
       `);
     };
 
-    window.setPlannerSlot = async (target, meal, recipeId) => {
-      const next = { days: { ...(state.planner.days || {}) }, extras: [...(state.planner.extras || [])] };
-      if (target === 'extras') {
-        if (recipeId && !next.extras.includes(recipeId)) next.extras.push(recipeId);
+    window.selectPickerAssignee = (val, btn) => {
+      window.pickerAssignee = val;
+      document.querySelectorAll('.assignee-opt').forEach(b => {
+        b.className = 'assignee-opt bg-white border border-stone-200 text-ink text-xs font-semibold py-2 rounded-xl transition';
+      });
+      btn.className = 'assignee-opt bg-terracotta text-white text-xs font-semibold py-2 rounded-xl transition';
+    };
+
+    window.setPlannerSlot = async (day, mealKey, recipeId, assignedFor) => {
+      const nextDays = { ...(state.planner.days || {}) };
+      const dayObj = { ...(nextDays[day] || {}) };
+      if (recipeId) {
+        dayObj[mealKey] = { recipeId, for: assignedFor || 'both' };
       } else {
-        next.days[target] = { ...(next.days[target] || {}), [meal]: recipeId };
+        delete dayObj[mealKey];
       }
-      await setDoc(doc(db, 'shared', 'weeklyPlanner'), next);
+      nextDays[day] = dayObj;
+      await setDoc(doc(db, 'shared', 'weeklyPlanner'), { days: nextDays });
       closeModal();
     };
 
-    window.removeExtraRecipe = async (id) => {
-      const next = { ...state.planner, extras: (state.planner.extras || []).filter(x => x !== id) };
-      await setDoc(doc(db, 'shared', 'weeklyPlanner'), next);
-    };
-
     window.clearWeekPlan = async () => {
-      await setDoc(doc(db, 'shared', 'weeklyPlanner'), { days: {}, extras: [] });
+      await setDoc(doc(db, 'shared', 'weeklyPlanner'), { days: {} });
       showToast('Menú semanal reiniciado');
     };
 
     window.openWeeklyShopModal = () => {
-      const ids = [];
-      Object.values(state.planner.days || {}).forEach(d => {
-        if (d.lunch) ids.push(d.lunch);
-        if (d.dinner) ids.push(d.dinner);
+      const entries = [];
+      Object.values(state.planner.days || {}).forEach(dayObj => {
+        Object.values(dayObj || {}).forEach(val => {
+          if (!val) return;
+          if (typeof val === 'string') entries.push({ recipeId: val, for: 'both' });
+          else if (val.recipeId) entries.push({ recipeId: val.recipeId, for: val.for || 'both' });
+        });
       });
-      (state.planner.extras || []).forEach(id => ids.push(id));
 
       const grouped = {};
-      ids.forEach(id => {
-        const r = state.recipes.find(x => x.id === id);
+      entries.forEach(entry => {
+        const r = state.recipes.find(x => x.id === entry.recipeId);
         if (!r) return;
+        const peopleFactor = entry.for === 'both' ? 1 : 0.5;
         (r.ingredients || []).forEach(ing => {
           const key = ing.name.toLowerCase().trim();
           if (!grouped[key]) grouped[key] = { name: ing.name, qty: 0, unit: ing.unit || 'ud' };
-          grouped[key].qty += (parseFloat(ing.qty) || 1);
+          grouped[key].qty += (parseFloat(ing.qty) || 1) * peopleFactor;
         });
       });
 
@@ -1141,6 +1285,7 @@
       showToast('Ingredientes semanales enviados a la lista');
     };
 
+    // TEMPORIZADORES Y WAKE LOCK
     window.startTimer = (mins, label) => {
       const id = Date.now();
       state.timers.push({ id, label, remaining: mins * 60 });
@@ -1180,20 +1325,13 @@
       } catch (e) {}
     };
 
-    function loadLocalSettings() {
-      document.getElementById('extractor-url-input').value = localStorage.getItem('lumbre_extractor_url') || '';
-      document.getElementById('gemini-key-input').value = localStorage.getItem('lumbre_gemini_key') || '';
-    }
-    window.saveLocalSettings = () => {
-      localStorage.setItem('lumbre_extractor_url', document.getElementById('extractor-url-input').value.trim());
-      localStorage.setItem('lumbre_gemini_key', document.getElementById('gemini-key-input').value.trim());
-      showToast('Configuración guardada');
-    };
+    // COPIA DE SEGURIDAD CON NOMBRE DE LUMBRE Y FECHA
     window.exportBackupJSON = () => {
+      const today = new Date().toISOString().slice(0, 10);
       const blob = new Blob([JSON.stringify(state.recipes, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'lumbre-recetas-backup.json';
+      a.download = `lumbre-recetario-copia-${today}.json`;
       a.click();
     };
 
