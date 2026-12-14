@@ -47,8 +47,31 @@
 </head>
 <body class="min-h-screen pb-24 md:pb-10">
 
-  <!-- PANTALLA DE LOGIN -->
-  <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center px-6 text-center">
+  <!-- PANTALLA DE CARGA INICIAL (EVITA MOSTRAR LOGIN SI YA HAY SESIÓN) -->
+  <div id="boot-screen" class="min-h-screen flex flex-col items-center justify-center px-6 text-center">
+    <div class="w-20 h-20 rounded-3xl lumbre-gradient flex items-center justify-center shadow-lg shadow-orange-600/20 mb-4 p-2.5 animate-pulse">
+      <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
+        <rect x="43" y="8" width="6" height="14" rx="1.5" fill="#231C18"/>
+        <rect x="41.5" y="7" width="9" height="2.5" rx="1" fill="#231C18"/>
+        <path d="M46 5C46 3 48 2.5 48 1" stroke="#FFFBEB" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="17" y="14" width="13" height="6" rx="1.5" fill="#FFFBEB"/>
+        <rect x="15.5" y="13" width="16" height="1.8" rx="0.9" fill="#FDE68A"/>
+        <rect x="9" y="20" width="46" height="3.5" rx="1.5" fill="#443832"/>
+        <rect x="11" y="23" width="42" height="30" rx="3.5" fill="#231C18"/>
+        <rect x="15" y="27" width="16" height="21" rx="2" fill="#120E0C" stroke="#574942" stroke-width="1.2"/>
+        <path d="M23 31C25 34.5 21 37 21 41C21 43.5 23 45.5 25.5 45.5C28 45.5 30 43.5 30 41C30 38 28 36 26.5 34.5C26.5 36.2 25.5 37 24.5 37.3C24.8 35 24.2 33 23 31Z" transform="translate(-2.5,0)" fill="#F97316"/>
+        <path d="M23 36.5C21.8 38 21 39.2 21 41C21 42.8 22.2 44 23.8 44C25.4 44 26.6 42.8 26.6 41C26.6 39.5 25.7 38.3 24.5 37.4C24.2 38.3 23.9 38.8 23.3 38.8Z" transform="translate(-0.8,0)" fill="#FDE047"/>
+        <rect x="34" y="27" width="15" height="21" rx="2" fill="#332924" stroke="#574942" stroke-width="1.2"/>
+        <circle cx="41.5" cy="34.5" r="2.8" fill="#FFFBEB"/>
+        <rect x="37" y="42" width="9" height="1.8" rx="0.9" fill="#F59E0B"/>
+        <path d="M15 53L13.5 58H17.5L18.5 53H15ZM49 53L50.5 58H46.5L45.5 53H49Z" fill="#231C18"/>
+      </svg>
+    </div>
+    <p class="font-editorial text-xl font-semibold text-ink">Lumbre</p>
+  </div>
+
+  <!-- PANTALLA DE LOGIN (OCULTA POR DEFECTO HASTA COMPROBAR SESIÓN) -->
+  <div id="login-screen" class="hidden min-h-screen flex flex-col items-center justify-center px-6 text-center">
     <div class="w-24 h-24 rounded-3xl lumbre-gradient flex items-center justify-center shadow-xl shadow-orange-600/25 mb-6 p-3">
       <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
         <rect x="43" y="8" width="6" height="14" rx="1.5" fill="#231C18"/>
@@ -165,7 +188,7 @@
             <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 11h16M6 11v6a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-6M9 7V5M15 7V5"/></svg>
           </div>
           <p class="font-editorial text-xl text-ink mb-1">Aún no hay recetas aquí</p>
-          <p class="text-sm text-ink-muted mb-4">Pega un enlace de TikTok/Instagram o crea vuestra primera receta.</p>
+          <p class="text-sm text-ink-muted mb-4">Sube una grabación de pantalla de un vídeo o crea vuestra primera receta a mano.</p>
           <button onclick="openNewRecipeModal()" class="bg-terracotta text-white text-sm font-semibold px-4 py-2 rounded-xl">+ Añadir primera receta</button>
         </div>
       </section>
@@ -241,7 +264,7 @@
       </section>
     </main>
 
-    <!-- NAVEGACIÓN INFERIOR MÓVIL CON ICONOS ESTILO LUMBRE -->
+    <!-- NAVEGACIÓN INFERIOR MÓVIL -->
     <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-stone-200 flex justify-around py-2 z-30 no-print">
       <button onclick="switchTab('recipes')" data-tab="recipes" class="tab-btn flex flex-col items-center gap-0.5 text-[11px] font-medium px-3 py-1 rounded-xl">
         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h6M9 11h4"/></svg>
@@ -296,7 +319,6 @@
     provider.setCustomParameters({ prompt: 'select_account' });
 
     window.LUMBRE_GEMINI_KEY = "";
-    window.LUMBRE_EXTRACTOR_URL = "";
 
     window.state = {
       user: null,
@@ -394,8 +416,10 @@
     };
 
     onAuthStateChanged(auth, async (user) => {
+      document.getElementById('boot-screen').classList.add('hidden');
       document.getElementById('login-status').classList.add('hidden');
       document.getElementById('btn-google-login').disabled = false;
+
       if (user) {
         state.user = user;
         document.getElementById('login-screen').classList.add('hidden');
@@ -432,11 +456,9 @@
     });
 
     function initRealtimeListeners() {
-      // Lectura privada y segura de la configuración IA guardada en Firestore (shared/config)
       onSnapshot(doc(db, 'shared', 'config'), (snap) => {
         if (snap.exists()) {
           window.LUMBRE_GEMINI_KEY = snap.data().geminiKey || "";
-          window.LUMBRE_EXTRACTOR_URL = snap.data().extractorUrl || "";
         }
       });
 
@@ -541,7 +563,6 @@
               </div>
             `}
             <span class="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-xs text-[11px] font-semibold px-2.5 py-0.5 rounded-full text-ink">${r.category || 'Otros'}</span>
-            ${r.sourcePlatform ? `<span class="absolute top-2.5 right-2.5 bg-ink/80 text-white text-[10px] font-medium px-2 py-0.5 rounded-full">${r.sourcePlatform}</span>` : ''}
           </div>
           <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
             <div>
@@ -717,7 +738,7 @@
       `;
     };
 
-    // CREAR Y EDITAR RECETAS
+    // MODAL NUEVA RECETA (SOLO GRABACIÓN DE PANTALLA/VÍDEO O CREACIÓN MANUAL)
     window.openNewRecipeModal = () => {
       openModal(`
         <div class="flex items-center justify-between">
@@ -725,18 +746,38 @@
           <button onclick="closeModal()" class="text-ink-muted text-xl">✕</button>
         </div>
 
-        <div class="bg-sand/70 p-3.5 rounded-2xl space-y-2.5">
-          <p class="text-xs font-semibold text-ink">1. Importar desde enlace o texto de vídeo</p>
-          <input id="imp-url" type="url" placeholder="Pega enlace de TikTok, Instagram o Facebook..." class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs" />
-          <textarea id="imp-desc" rows="2" placeholder="O pega aquí la descripción/texto de la receta para estructurarla con IA..." class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs"></textarea>
-          <button onclick="runAIImport()" id="btn-ai-import" class="w-full bg-terracotta text-white text-xs font-semibold py-2.5 rounded-xl">✨ Extraer receta automáticamente</button>
+        <div class="bg-sand/70 p-4 rounded-2xl space-y-3">
+          <div>
+            <p class="text-xs font-bold text-ink">1. Extraer desde grabación de pantalla / vídeo</p>
+            <p class="text-[11px] text-ink-muted mt-0.5">Sube el vídeo grabado de TikTok, Instagram o Facebook (o capturas) y la IA sacará ingredientes y pasos.</p>
+          </div>
+          <label class="flex flex-col items-center justify-center bg-white border-2 border-dashed border-orange-300 hover:border-terracotta rounded-2xl p-4 cursor-pointer transition text-center">
+            <svg class="w-7 h-7 text-terracotta mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+            <span id="imp-media-label" class="text-xs font-semibold text-ink">Toca aquí para elegir vídeo o capturas</span>
+            <span class="text-[10px] text-ink-soft mt-0.5">MP4, MOV o imágenes (máx. 18 MB)</span>
+            <input id="imp-media" type="file" accept="video/*,image/*" multiple onchange="updateMediaLabel()" class="hidden" />
+          </label>
+          <button onclick="runAIImport()" id="btn-ai-import" class="w-full bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold py-2.5 rounded-xl shadow-xs transition">✨ Sacar receta del vídeo</button>
         </div>
 
         <div class="border-t border-stone-200 pt-3">
-          <p class="text-xs font-semibold text-ink mb-2">2. O rellena / revisa la ficha manualmente</p>
+          <p class="text-xs font-bold text-ink mb-2">2. O créala / revísala a mano desde cero</p>
           ${buildRecipeFormHTML(null)}
         </div>
       `);
+    };
+
+    window.updateMediaLabel = () => {
+      const files = [...(document.getElementById('imp-media')?.files || [])];
+      const lbl = document.getElementById('imp-media-label');
+      if (!lbl) return;
+      if (!files.length) {
+        lbl.textContent = 'Toca aquí para elegir vídeo o capturas';
+      } else if (files.length === 1) {
+        lbl.textContent = 'Archivo listo: ' + files[0].name;
+      } else {
+        lbl.textContent = `${files.length} archivos seleccionados`;
+      }
     };
 
     window.openEditRecipeModal = (id) => {
@@ -930,68 +971,93 @@
       showToast('Receta eliminada');
     };
 
-    // IMPORTADOR IA LEYENDO DIRECTAMENTE DESDE FIRESTORE PRIVADO (shared/config)
+    // EXTRACCIÓN DESDE GRABACIÓN DE PANTALLA / VÍDEO O CAPTURAS
     window.runAIImport = async () => {
-      const url = document.getElementById('imp-url').value.trim();
-      const desc = document.getElementById('imp-desc').value.trim();
+      const mediaFiles = [...(document.getElementById('imp-media')?.files || [])];
       const btn = document.getElementById('btn-ai-import');
 
-      if (!url && !desc) return showToast('Pega un enlace o el texto de la receta');
-      btn.textContent = 'Analizando receta...';
+      if (!mediaFiles.length) {
+        return showToast('Selecciona primero un vídeo o captura de pantalla');
+      }
+      if (!window.LUMBRE_GEMINI_KEY) {
+        return showToast('No se encontró la clave IA en Firestore; rellena la ficha abajo');
+      }
+
+      btn.textContent = 'Leyendo vídeo...';
       btn.disabled = true;
 
       try {
-        let data = null;
-        if (url && window.LUMBRE_EXTRACTOR_URL) {
-          const res = await fetch(window.LUMBRE_EXTRACTOR_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url })
+        const parts = [];
+        for (const file of mediaFiles.slice(0, 3)) {
+          if (file.size > 18 * 1024 * 1024) {
+            showToast('El vídeo supera 18 MB; recórtalo un poco e inténtalo de nuevo');
+            btn.textContent = '✨ Sacar receta del vídeo';
+            btn.disabled = false;
+            return;
+          }
+          const base64Data = await new Promise((resolve) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result.split(',')[1]);
+            r.readAsDataURL(file);
           });
-          data = await res.json();
-        } else if (window.LUMBRE_GEMINI_KEY && (desc || url)) {
-          const prompt = `Extrae esta receta en JSON puro sin markdown con esta estructura exacta: {"title":"","category":"Entrantes|Primeros|Segundos|Postres|Otros","prepTime":20,"servings":2,"tags":["Carne"],"ingredients":[{"qty":200,"unit":"g","name":"pollo"}],"steps":[{"text":"Paso 1"}]}. Texto/URL: ${desc || url}`;
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${window.LUMBRE_GEMINI_KEY}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          parts.push({
+            inline_data: {
+              mime_type: file.type || 'video/mp4',
+              data: base64Data
+            }
           });
-          const json = await res.json();
-          const raw = json.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
-          data = JSON.parse(raw);
-        } else {
-          showToast('No se encontró clave IA en Firestore; rellena la ficha abajo');
-          btn.textContent = '✨ Extraer receta automáticamente';
-          btn.disabled = false;
-          return;
         }
 
-        if (data) {
-          document.getElementById('f-title').value = data.title || '';
-          document.getElementById('f-cat').value = data.category || 'Otros';
-          document.getElementById('f-time').value = data.prepTime || 20;
-          document.getElementById('f-servings').value = data.servings || 2;
-          document.getElementById('f-tags').value = (data.tags || []).join(', ');
-          document.getElementById('f-ings-list').innerHTML = (data.ingredients || []).map(i => `
-            <div class="flex gap-1.5 ing-row">
-              <input type="number" step="any" value="${i.qty || ''}" class="w-16 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-qty" />
-              <input value="${i.unit || ''}" class="w-16 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-unit" />
-              <input value="${i.name || ''}" class="flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-name" />
-            </div>
-          `).join('');
-          document.getElementById('f-steps-list').innerHTML = (data.steps || []).map(s => `
-            <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-1.5 step-row">
-              <textarea rows="2" class="w-full text-xs focus:outline-none step-text">${s.text || ''}</textarea>
-              <input type="file" accept="image/*" class="text-[11px] step-file" />
-              <input type="hidden" class="step-img-data" value="${s.image || ''}" />
-            </div>
-          `).join('');
-          showToast('¡Receta rellenada! Revisa y guarda');
+        const prompt = `Eres un chef y asistente de cocina experto. Analiza este vídeo o captura de pantalla de una receta (fíjate en el texto en pantalla, lo que se ve cocinar y el audio/voz si lo hay) y extrae la receta completa en español.
+Si en el vídeo solo salen los ingredientes escritos pero no se explican todos los pasos, deduce y redacta tú mismo los pasos de elaboración completos y lógicos (con tiempos y temperaturas habituales).
+Devuelve ÚNICAMENTE JSON puro (sin bloques \`\`\`json) con esta estructura exacta:
+{"title":"","category":"Entrantes|Primeros|Segundos|Postres|Otros","prepTime":25,"servings":2,"tags":["Carne"],"ingredients":[{"qty":200,"unit":"g","name":"ingrediente"}],"steps":[{"text":"Paso 1 detallado"}]}`;
+
+        parts.push({ text: prompt });
+
+        btn.textContent = 'Extrayendo ingredientes y pasos...';
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${window.LUMBRE_GEMINI_KEY}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts }] })
+        });
+
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error?.message || 'Error al analizar el vídeo');
+
+        const raw = json.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+        const data = JSON.parse(raw);
+
+        document.getElementById('f-title').value = data.title || '';
+        document.getElementById('f-cat').value = data.category || 'Otros';
+        document.getElementById('f-time').value = data.prepTime || 25;
+        document.getElementById('f-servings').value = data.servings || 2;
+        document.getElementById('f-tags').value = (data.tags || []).join(', ');
+        document.getElementById('f-ings-list').innerHTML = (data.ingredients || []).map(i => `
+          <div class="flex gap-1.5 ing-row">
+            <input type="number" step="any" value="${i.qty || ''}" class="w-16 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-qty" />
+            <input value="${i.unit || ''}" class="w-16 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-unit" />
+            <input value="${i.name || ''}" class="flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-name" />
+          </div>
+        `).join('');
+        document.getElementById('f-steps-list').innerHTML = (data.steps || []).map(s => `
+          <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-1.5 step-row">
+            <textarea rows="2" class="w-full text-xs focus:outline-none step-text">${s.text || ''}</textarea>
+            <input type="file" accept="image/*" class="text-[11px] step-file" />
+            <input type="hidden" class="step-img-data" value="${s.image || ''}" />
+          </div>
+        `).join('');
+
+        const firstImg = mediaFiles.find(f => f.type.startsWith('image/'));
+        if (firstImg && !document.getElementById('f-cover-data').value) {
+          document.getElementById('f-cover-data').value = await compressImageFile(firstImg);
         }
+
+        showToast('¡Receta extraída del vídeo! Revisa y guarda');
       } catch (e) {
-        showToast('No se pudo extraer automáticamente, rellénala abajo');
+        showToast('No se pudo leer el vídeo: ' + (e.message || 'inténtalo recortándolo'));
       }
-      btn.textContent = '✨ Extraer receta automáticamente';
+      btn.textContent = '✨ Sacar receta del vídeo';
       btn.disabled = false;
     };
 
