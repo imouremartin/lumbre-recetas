@@ -1,0 +1,19 @@
+{
+  "name": "Lumbre — Recetario Compartido",
+  "short_name": "Lumbre",
+  "description": "Nuestro recetario compartido, menú semanal y lista de la compra inteligente",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#C2593F",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23C2593F'/%3E%3Cpath d='M256 96c-48 64-112 112-112 192 0 62 50 112 112 112s112-50 112-112c0-80-64-128-112-192zm0 256c-26 0-48-22-48-48 0-32 24-56 48-84 24 28 48 52 48 84 0 26-22 48-48 48z' fill='%23FAF7F2'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
