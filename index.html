@@ -754,7 +754,7 @@
           <label class="flex flex-col items-center justify-center bg-white border-2 border-dashed border-orange-300 hover:border-terracotta rounded-2xl p-4 cursor-pointer transition text-center">
             <svg class="w-7 h-7 text-terracotta mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
             <span id="imp-media-label" class="text-xs font-semibold text-ink">Toca aquí para elegir vídeo o capturas</span>
-            <span class="text-[10px] text-ink-soft mt-0.5">MP4, MOV o imágenes (máx. 18 MB)</span>
+            <span class="text-[10px] text-ink-soft mt-0.5">MP4, MOV o imágenes (sin límite de tamaño)</span>
             <input id="imp-media" type="file" accept="video/*,image/*" multiple onchange="updateMediaLabel()" class="hidden" />
           </label>
           <button onclick="runAIImport()" id="btn-ai-import" class="w-full bg-terracotta hover:bg-terracotta-dark text-white text-xs font-semibold py-2.5 rounded-xl shadow-xs transition">✨ Sacar receta del vídeo</button>
@@ -971,7 +971,7 @@
       showToast('Receta eliminada');
     };
 
-    // EXTRACCIÓN DESDE GRABACIÓN DE PANTALLA / VÍDEO O CAPTURAS
+    // EXTRACCIÓN DESDE GRABACIÓN DE PANTALLA / VÍDEO (SIN LÍMITE DE 18 MB MEDIANTE GEMINI FILE API)
     window.runAIImport = async () => {
       const mediaFiles = [...(document.getElementById('imp-media')?.files || [])];
       const btn = document.getElementById('btn-ai-import');
@@ -983,29 +983,71 @@
         return showToast('No se encontró la clave IA en Firestore; rellena la ficha abajo');
       }
 
-      btn.textContent = 'Leyendo vídeo...';
       btn.disabled = true;
+      const uploadedUris = [];
 
       try {
         const parts = [];
-        for (const file of mediaFiles.slice(0, 3)) {
-          if (file.size > 18 * 1024 * 1024) {
-            showToast('El vídeo supera 18 MB; recórtalo un poco e inténtalo de nuevo');
-            btn.textContent = '✨ Sacar receta del vídeo';
-            btn.disabled = false;
-            return;
-          }
-          const base64Data = await new Promise((resolve) => {
-            const r = new FileReader();
-            r.onload = () => resolve(r.result.split(',')[1]);
-            r.readAsDataURL(file);
-          });
-          parts.push({
-            inline_data: {
-              mime_type: file.type || 'video/mp4',
-              data: base64Data
+
+        for (let idx = 0; idx < mediaFiles.slice(0, 3).length; idx++) {
+          const file = mediaFiles[idx];
+          const mimeType = file.type || 'video/mp4';
+
+          if (file.size < 15 * 1024 * 1024) {
+            btn.textContent = `Leyendo archivo ${idx + 1}...`;
+            const base64Data = await new Promise((resolve) => {
+              const r = new FileReader();
+              r.onload = () => resolve(r.result.split(',')[1]);
+              r.readAsDataURL(file);
+            });
+            parts.push({
+              inline_data: { mime_type: mimeType, data: base64Data }
+            });
+          } else {
+            btn.textContent = `Subiendo vídeo (${Math.round(file.size / 1024 / 1024)} MB)...`;
+            const initRes = await fetch(`https://generativelanguage.googleapis.com/upload/v1beta/files?key=${window.LUMBRE_GEMINI_KEY}`, {
+              method: 'POST',
+              headers: {
+                'X-Goog-Upload-Protocol': 'resumable',
+                'X-Goog-Upload-Command': 'start',
+                'X-Goog-Upload-Header-Content-Length': String(file.size),
+                'X-Goog-Upload-Header-Content-Type': mimeType,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ file: { display_name: file.name } })
+            });
+
+            const uploadUrl = initRes.headers.get('X-Goog-Upload-URL');
+            if (!uploadUrl) throw new Error('No se pudo iniciar la subida del vídeo');
+
+            const uploadRes = await fetch(uploadUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Length': String(file.size),
+                'X-Goog-Upload-Offset': '0',
+                'X-Goog-Upload-Command': 'upload, finalize'
+              },
+              body: file
+            });
+            const fileMeta = await uploadRes.json();
+            const fileObj = fileMeta.file;
+            if (!fileObj?.uri) throw new Error('Fallo al subir el vídeo a Gemini');
+            uploadedUris.push(fileObj.name);
+
+            let stateName = fileObj.state;
+            while (stateName === 'PROCESSING') {
+              btn.textContent = 'Procesando vídeo en la nube...';
+              await new Promise(r => setTimeout(r, 2500));
+              const checkRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/${fileObj.name}?key=${window.LUMBRE_GEMINI_KEY}`);
+              const checkJson = await checkRes.json();
+              stateName = checkJson.state;
+              if (stateName === 'FAILED') throw new Error('No se pudo procesar este formato de vídeo');
             }
-          });
+
+            parts.push({
+              file_data: { mime_type: mimeType, file_uri: fileObj.uri }
+            });
+          }
         }
 
         const prompt = `Eres un chef y asistente de cocina experto. Analiza este vídeo o captura de pantalla de una receta (fíjate en el texto en pantalla, lo que se ve cocinar y el audio/voz si lo hay) y extrae la receta completa en español.
@@ -1055,10 +1097,14 @@ Devuelve ÚNICAMENTE JSON puro (sin bloques \`\`\`json) con esta estructura exac
 
         showToast('¡Receta extraída del vídeo! Revisa y guarda');
       } catch (e) {
-        showToast('No se pudo leer el vídeo: ' + (e.message || 'inténtalo recortándolo'));
+        showToast('Error al leer el vídeo: ' + (e.message || 'inténtalo de nuevo'));
+      } finally {
+        for (const name of uploadedUris) {
+          fetch(`https://generativelanguage.googleapis.com/v1beta/${name}?key=${window.LUMBRE_GEMINI_KEY}`, { method: 'DELETE' }).catch(() => {});
+        }
+        btn.textContent = '✨ Sacar receta del vídeo';
+        btn.disabled = false;
       }
-      btn.textContent = '✨ Sacar receta del vídeo';
-      btn.disabled = false;
     };
 
     // SELECCIÓN PREVIA AL ENVIAR A LA COMPRA
