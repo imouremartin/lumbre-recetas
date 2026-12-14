@@ -35,7 +35,7 @@
   <style>
     body { background-color: #FAF7F2; color: #231C18; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
     .font-editorial { font-family: 'Fraunces', Georgia, serif; }
-    .lumbre-gradient { background: linear-gradient(135deg, #DC2626 0%, #EA580C 55%, #F59E0B 100%); }
+    .lumbre-gradient { background: linear-gradient(135deg, #C2410C 0%, #EA580C 55%, #F59E0B 100%); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     @media print {
@@ -49,10 +49,30 @@
 
   <!-- PANTALLA DE LOGIN -->
   <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center px-6 text-center">
-    <div class="w-20 h-20 rounded-3xl lumbre-gradient text-amber-50 flex items-center justify-center shadow-xl shadow-orange-600/25 mb-6">
-      <svg class="w-12 h-12" viewBox="0 0 64 64" fill="none">
-        <path d="M34 8C38 22 29 30 23 37C16 45 11 51 11 61C11 74 21 84 34 84C47 84 57 74 57 61C57 52 52 44 46 39C46 45 43 49 39 51C41 39 39 22 34 8Z" transform="scale(0.68) translate(12, 4)" fill="#FFFBEB"/>
-        <path d="M32 32C27 38 24 42 24 48C24 54 28 58 34 58C40 58 44 54 44 48C44 43 41 39 37 35C36 38 35 40 33 41C33 38 33 35 32 32Z" transform="scale(0.85) translate(5, 3)" fill="#F59E0B"/>
+    <div class="w-24 h-24 rounded-3xl lumbre-gradient flex items-center justify-center shadow-xl shadow-orange-600/25 mb-6 p-3">
+      <!-- LOGO COCINA DE LEÑA ANTIGUA -->
+      <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
+        <!-- Chimenea y humo -->
+        <rect x="43" y="8" width="6" height="14" rx="1.5" fill="#231C18"/>
+        <rect x="41.5" y="7" width="9" height="2.5" rx="1" fill="#231C18"/>
+        <path d="M46 5C46 3 48 2.5 48 1" stroke="#FFFBEB" stroke-width="1.8" stroke-linecap="round"/>
+        <!-- Olla sobre el fogón -->
+        <rect x="17" y="14" width="13" height="6" rx="1.5" fill="#FFFBEB"/>
+        <rect x="15.5" y="13" width="16" height="1.8" rx="0.9" fill="#FDE68A"/>
+        <!-- Plancha superior de hierro -->
+        <rect x="9" y="20" width="46" height="3.5" rx="1.5" fill="#443832"/>
+        <!-- Cuerpo principal -->
+        <rect x="11" y="23" width="42" height="30" rx="3.5" fill="#231C18"/>
+        <!-- Puerta del hogar con fuego vivo -->
+        <rect x="15" y="27" width="16" height="21" rx="2" fill="#120E0C" stroke="#574942" stroke-width="1.2"/>
+        <path d="M23 31C25 34.5 21 37 21 41C21 43.5 23 45.5 25.5 45.5C28 45.5 30 43.5 30 41C30 38 28 36 26.5 34.5C26.5 36.2 25.5 37 24.5 37.3C24.8 35 24.2 33 23 31Z" transform="translate(-2.5,0)" fill="#F97316"/>
+        <path d="M23 36.5C21.8 38 21 39.2 21 41C21 42.8 22.2 44 23.8 44C25.4 44 26.6 42.8 26.6 41C26.6 39.5 25.7 38.3 24.5 37.4C24.2 38.3 23.9 38.8 23.3 38.8Z" transform="translate(-0.8,0)" fill="#FDE047"/>
+        <!-- Puerta del horno y termómetro -->
+        <rect x="34" y="27" width="15" height="21" rx="2" fill="#332924" stroke="#574942" stroke-width="1.2"/>
+        <circle cx="41.5" cy="34.5" r="2.8" fill="#FFFBEB"/>
+        <rect x="37" y="42" width="9" height="1.8" rx="0.9" fill="#F59E0B"/>
+        <!-- Patas curvas -->
+        <path d="M15 53L13.5 58H17.5L18.5 53H15ZM49 53L50.5 58H46.5L45.5 53H49Z" fill="#231C18"/>
       </svg>
     </div>
     <h1 class="font-editorial text-4xl font-semibold tracking-tight text-ink mb-2">Lumbre</h1>
@@ -61,7 +81,7 @@
       <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google" />
       Continuar con Google
     </button>
-    <p id="login-status" class="text-xs text-ink-soft mt-3 hidden">Conectando con tu cuenta...</p>
+    <p id="login-status" class="text-xs text-ink-soft mt-3 hidden">Abriendo ventana de Google...</p>
     <p id="login-error" class="text-red-600 text-xs mt-4 max-w-xs hidden"></p>
   </div>
 
@@ -71,10 +91,21 @@
     <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-stone-200/70 no-print">
       <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('recipes')">
-          <div class="w-9 h-9 rounded-xl lumbre-gradient text-amber-50 flex items-center justify-center shadow-sm shadow-orange-600/20">
-            <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none">
-              <path d="M34 8C38 22 29 30 23 37C16 45 11 51 11 61C11 74 21 84 34 84C47 84 57 74 57 61C57 52 52 44 46 39C46 45 43 49 39 51C41 39 39 22 34 8Z" transform="scale(0.68) translate(12, 4)" fill="#FFFBEB"/>
-              <path d="M32 32C27 38 24 42 24 48C24 54 28 58 34 58C40 58 44 54 44 48C44 43 41 39 37 35C36 38 35 40 33 41C33 38 33 35 32 32Z" transform="scale(0.85) translate(5, 3)" fill="#F59E0B"/>
+          <div class="w-10 h-10 rounded-xl lumbre-gradient flex items-center justify-center shadow-sm shadow-orange-600/20 p-1.5">
+            <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
+              <rect x="43" y="8" width="6" height="14" rx="1.5" fill="#231C18"/>
+              <rect x="41.5" y="7" width="9" height="2.5" rx="1" fill="#231C18"/>
+              <path d="M46 5C46 3 48 2.5 48 1" stroke="#FFFBEB" stroke-width="1.8" stroke-linecap="round"/>
+              <rect x="17" y="14" width="13" height="6" rx="1.5" fill="#FFFBEB"/>
+              <rect x="9" y="20" width="46" height="3.5" rx="1.5" fill="#443832"/>
+              <rect x="11" y="23" width="42" height="30" rx="3.5" fill="#231C18"/>
+              <rect x="15" y="27" width="16" height="21" rx="2" fill="#120E0C" stroke="#574942" stroke-width="1.2"/>
+              <path d="M23 31C25 34.5 21 37 21 41C21 43.5 23 45.5 25.5 45.5C28 45.5 30 43.5 30 41C30 38 28 36 26.5 34.5C26.5 36.2 25.5 37 24.5 37.3C24.8 35 24.2 33 23 31Z" transform="translate(-2.5,0)" fill="#F97316"/>
+              <path d="M23 36.5C21.8 38 21 39.2 21 41C21 42.8 22.2 44 23.8 44C25.4 44 26.6 42.8 26.6 41C26.6 39.5 25.7 38.3 24.5 37.4C24.2 38.3 23.9 38.8 23.3 38.8Z" transform="translate(-0.8,0)" fill="#FDE047"/>
+              <rect x="34" y="27" width="15" height="21" rx="2" fill="#332924" stroke="#574942" stroke-width="1.2"/>
+              <circle cx="41.5" cy="34.5" r="2.8" fill="#FFFBEB"/>
+              <rect x="37" y="42" width="9" height="1.8" rx="0.9" fill="#F59E0B"/>
+              <path d="M15 53L13.5 58H17.5L18.5 53H15ZM49 53L50.5 58H46.5L45.5 53H49Z" fill="#231C18"/>
             </svg>
           </div>
           <div>
@@ -248,7 +279,7 @@
   <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -266,7 +297,6 @@
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
-    // ESTADO GLOBAL
     window.state = {
       user: null,
       recipes: [],
@@ -319,29 +349,28 @@
       reader.readAsDataURL(file);
     });
 
-    // AUTH ADAPTADO A MÓVIL/PWA Y DESKTOP
-    getRedirectResult(auth).catch((err) => {
-      const errEl = document.getElementById('login-error');
-      errEl.textContent = 'Error al volver de Google: ' + err.message;
-      errEl.classList.remove('hidden');
-    });
-
+    // AUTH CON POPUP DIRECTO Y PERSISTENCIA LOCAL
     document.getElementById('btn-google-login').onclick = async () => {
       const errEl = document.getElementById('login-error');
       const statusEl = document.getElementById('login-status');
+      const btn = document.getElementById('btn-google-login');
       errEl.classList.add('hidden');
       statusEl.classList.remove('hidden');
+      btn.disabled = true;
 
-      const isMobileOrPWA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia('(display-mode: standalone)').matches;
       try {
-        if (isMobileOrPWA) {
-          await signInWithRedirect(auth, provider);
-        } else {
-          await signInWithPopup(auth, provider);
-        }
+        await setPersistence(auth, browserLocalPersistence);
+        await signInWithPopup(auth, provider);
       } catch (err) {
         statusEl.classList.add('hidden');
-        errEl.textContent = 'No se pudo iniciar sesión: ' + err.message;
+        btn.disabled = false;
+        let msg = err.message;
+        if (err.code === 'auth/unauthorized-domain') {
+          msg = 'Falta autorizar el dominio imouremartin.github.io en Firebase → Authentication → Settings → Dominios autorizados.';
+        } else if (err.code === 'auth/popup-blocked') {
+          msg = 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.';
+        }
+        errEl.textContent = msg;
         errEl.classList.remove('hidden');
       }
     };
@@ -350,6 +379,7 @@
 
     onAuthStateChanged(auth, (user) => {
       document.getElementById('login-status').classList.add('hidden');
+      document.getElementById('btn-google-login').disabled = false;
       if (user) {
         state.user = user;
         document.getElementById('login-screen').classList.add('hidden');
