@@ -2,7 +2,7 @@
   "name": "Lumbre — Recetario Compartido",
   "short_name": "Lumbre",
   "description": "Tu recetario compartido, menú semanal y lista de la compra sincronizados en tiempo real",
-  "start_url": "./index.html?v=4",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#FAF7F2",
@@ -10,9 +10,9 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "https://cdn-icons-png.flaticon.com/512/2917/2917995.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
