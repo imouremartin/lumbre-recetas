@@ -73,13 +73,12 @@
       <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google" />
       Continuar con Google
     </button>
-    <p id="login-status" class="text-xs text-ink-soft mt-3 hidden">Redirigiendo a Google...</p>
+    <p id="login-status" class="text-xs text-ink-soft mt-3 hidden">Iniciando sesión con Google...</p>
     <div id="login-error" class="bg-red-50 border border-red-200 text-red-700 text-xs mt-4 p-3 rounded-xl max-w-xs hidden"></div>
   </div>
 
   <!-- APP PRINCIPAL -->
   <div id="app-shell" class="hidden">
-    <!-- CABECERA -->
     <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-stone-200/70 no-print">
       <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
         <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('recipes')">
@@ -125,9 +124,7 @@
       </div>
     </header>
 
-    <!-- CONTENIDO -->
     <main class="max-w-4xl mx-auto px-4 pt-5">
-
       <!-- VISTA 1: MIS RECETAS -->
       <section id="view-recipes" class="space-y-4">
         <div class="flex flex-col sm:flex-row gap-2.5">
@@ -270,7 +267,7 @@
   <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -340,27 +337,8 @@
       reader.readAsDataURL(file);
     });
 
-    function showAuthError(err) {
-      const errEl = document.getElementById('login-error');
-      const statusEl = document.getElementById('login-status');
-      const btn = document.getElementById('btn-google-login');
-      statusEl.classList.add('hidden');
-      btn.disabled = false;
-      let msg = `Error (${err.code || 'desconocido'}): ${err.message}`;
-      if (err.code === 'auth/unauthorized-domain') {
-        msg = '⚠️ Falta autorizar el dominio imouremartin.github.io en Firebase → Authentication → Settings → Dominios autorizados.';
-      } else if (err.code === 'auth/operation-not-allowed') {
-        msg = '⚠️ El inicio de sesión con Google está desactivado en Firebase → Authentication → Sign-in method.';
-      }
-      errEl.textContent = msg;
-      errEl.classList.remove('hidden');
-    }
-
-    getRedirectResult(auth).catch((err) => {
-      if (err) showAuthError(err);
-    });
-
-    document.getElementById('btn-google-login').onclick = async () => {
+    // POPUP DIRECTO SIN AWAIT PREVIO PARA NO PERDER EL GESTO EN ANDROID
+    document.getElementById('btn-google-login').onclick = () => {
       const errEl = document.getElementById('login-error');
       const statusEl = document.getElementById('login-status');
       const btn = document.getElementById('btn-google-login');
@@ -368,12 +346,19 @@
       statusEl.classList.remove('hidden');
       btn.disabled = true;
 
-      try {
-        await setPersistence(auth, browserLocalPersistence);
-        await signInWithRedirect(auth, provider);
-      } catch (err) {
-        showAuthError(err);
-      }
+      signInWithPopup(auth, provider)
+        .catch((err) => {
+          statusEl.classList.add('hidden');
+          btn.disabled = false;
+          let msg = `Error (${err.code || 'desconocido'}): ${err.message}`;
+          if (err.code === 'auth/unauthorized-domain') {
+            msg = '⚠️ Falta autorizar el dominio imouremartin.github.io en Firebase → Authentication → Settings → Dominios autorizados.';
+          } else if (err.code === 'auth/operation-not-allowed') {
+            msg = '⚠️ El inicio de sesión con Google está desactivado en Firebase → Authentication → Sign-in method.';
+          }
+          errEl.textContent = msg;
+          errEl.classList.remove('hidden');
+        });
     };
 
     window.logoutUser = () => signOut(auth);
