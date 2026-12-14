@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Lumbre" />
   <title>Lumbre — Tu cocina compartida</title>
-  <link rel="icon" type="image/svg+xml" href="./icon.svg?v=4" />
-  <link rel="apple-touch-icon" href="./icon.svg?v=4" />
-  <link rel="manifest" href="./manifest.json?v=4" />
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/2917/2917995.png" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2917/2917995.png" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -55,26 +55,19 @@
     <div class="w-24 h-24 rounded-3xl lumbre-gradient flex items-center justify-center shadow-xl shadow-orange-600/25 mb-6 p-3">
       <!-- LOGO COCINA DE LEÑA ANTIGUA -->
       <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
-        <!-- Chimenea y humo -->
         <rect x="43" y="8" width="6" height="14" rx="1.5" fill="#231C18"/>
         <rect x="41.5" y="7" width="9" height="2.5" rx="1" fill="#231C18"/>
         <path d="M46 5C46 3 48 2.5 48 1" stroke="#FFFBEB" stroke-width="1.8" stroke-linecap="round"/>
-        <!-- Olla sobre el fogón -->
         <rect x="17" y="14" width="13" height="6" rx="1.5" fill="#FFFBEB"/>
         <rect x="15.5" y="13" width="16" height="1.8" rx="0.9" fill="#FDE68A"/>
-        <!-- Plancha superior de hierro -->
         <rect x="9" y="20" width="46" height="3.5" rx="1.5" fill="#443832"/>
-        <!-- Cuerpo principal -->
         <rect x="11" y="23" width="42" height="30" rx="3.5" fill="#231C18"/>
-        <!-- Puerta del hogar con fuego vivo -->
         <rect x="15" y="27" width="16" height="21" rx="2" fill="#120E0C" stroke="#574942" stroke-width="1.2"/>
         <path d="M23 31C25 34.5 21 37 21 41C21 43.5 23 45.5 25.5 45.5C28 45.5 30 43.5 30 41C30 38 28 36 26.5 34.5C26.5 36.2 25.5 37 24.5 37.3C24.8 35 24.2 33 23 31Z" transform="translate(-2.5,0)" fill="#F97316"/>
         <path d="M23 36.5C21.8 38 21 39.2 21 41C21 42.8 22.2 44 23.8 44C25.4 44 26.6 42.8 26.6 41C26.6 39.5 25.7 38.3 24.5 37.4C24.2 38.3 23.9 38.8 23.3 38.8Z" transform="translate(-0.8,0)" fill="#FDE047"/>
-        <!-- Puerta del horno y termómetro -->
         <rect x="34" y="27" width="15" height="21" rx="2" fill="#332924" stroke="#574942" stroke-width="1.2"/>
         <circle cx="41.5" cy="34.5" r="2.8" fill="#FFFBEB"/>
         <rect x="37" y="42" width="9" height="1.8" rx="0.9" fill="#F59E0B"/>
-        <!-- Patas curvas -->
         <path d="M15 53L13.5 58H17.5L18.5 53H15ZM49 53L50.5 58H46.5L45.5 53H49Z" fill="#231C18"/>
       </svg>
     </div>
@@ -84,8 +77,8 @@
       <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5 h-5" alt="Google" />
       Continuar con Google
     </button>
-    <p id="login-status" class="text-xs text-ink-soft mt-3 hidden">Abriendo ventana de Google...</p>
-    <p id="login-error" class="text-red-600 text-xs mt-4 max-w-xs hidden"></p>
+    <p id="login-status" class="text-xs text-ink-soft mt-3 hidden">Conectando con Google...</p>
+    <div id="login-error" class="bg-red-50 border border-red-200 text-red-700 text-xs mt-4 p-3 rounded-xl max-w-xs hidden"></div>
   </div>
 
   <!-- APP PRINCIPAL -->
@@ -117,7 +110,6 @@
           </div>
         </div>
 
-        <!-- NAVEGACIÓN DESKTOP -->
         <nav class="hidden md:flex items-center gap-1 bg-sand/80 p-1 rounded-xl">
           <button onclick="switchTab('recipes')" data-tab="recipes" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Mis recetas</button>
           <button onclick="switchTab('planner')" data-tab="planner" class="tab-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition">Menú semanal</button>
@@ -279,10 +271,29 @@
   <div id="timers-bar" class="fixed bottom-16 md:bottom-4 right-4 z-40 flex flex-col gap-2 no-print"></div>
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-ink text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 hidden"></div>
 
+  <!-- GENERADOR DE ICONO PNG DE ESTUFA DE LEÑA PARA MÓVILES -->
+  <script>
+    (function generateStoveIconPNG() {
+      try {
+        const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><defs><linearGradient id="bg" x1="0" y1="1" x2="1" y2="0"><stop offset="0%" stop-color="#C2410C"/><stop offset="55%" stop-color="#EA580C"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><rect x="330" y="88" width="42" height="96" rx="8" fill="#231C18"/><rect x="322" y="82" width="58" height="16" rx="6" fill="#231C18"/><path d="M351 64c0-14 14-18 14-30" stroke="#FFFBEB" stroke-width="10" stroke-linecap="round" fill="none" opacity="0.9"/><rect x="104" y="176" width="304" height="216" rx="24" fill="#231C18"/><rect x="92" y="164" width="328" height="22" rx="10" fill="#443832"/><rect x="144" y="124" width="84" height="40" rx="10" fill="#FFFBEB"/><rect x="136" y="118" width="100" height="10" rx="5" fill="#FDE68A"/><rect x="132" y="212" width="112" height="144" rx="14" fill="#14100E" stroke="#574942" stroke-width="6"/><path d="M188 238c14 24-12 42-12 68 0 18 14 32 30 32s30-14 30-32c0-20-12-34-24-44 0 12-6 18-14 20 2-16-2-30-10-44z" transform="translate(-18,0)" fill="#F97316"/><path d="M188 274c-8 10-14 18-14 30 0 12 8 20 18 20s18-8 18-20c0-10-6-18-14-24-2 6-4 10-8 10z" transform="translate(-4,0)" fill="#FDE047"/><rect x="268" y="212" width="112" height="144" rx="14" fill="#332924" stroke="#574942" stroke-width="6"/><circle cx="324" cy="264" r="20" fill="#FFFBEB" opacity="0.9"/><rect x="294" y="316" width="60" height="10" rx="5" fill="#F59E0B"/><path d="M132 392l-10 34h26l8-34zm248 0l10 34h-26l-8-34z" fill="#231C18"/></svg>`;
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 512; c.height = 512;
+          c.getContext('2d').drawImage(img, 0, 0);
+          const pngUrl = c.toDataURL('image/png');
+          document.getElementById('dynamic-favicon').href = pngUrl;
+          document.getElementById('dynamic-apple-icon').href = pngUrl;
+        };
+        img.src = 'data:image/svg+xml;base64,' + btoa(svgStr);
+      } catch (e) {}
+    })();
+  </script>
+
   <!-- FIREBASE SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-    import { getAuth, GoogleAuthProvider, signInWithPopup, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, setPersistence, browserLocalPersistence, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
     import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -352,7 +363,26 @@
       reader.readAsDataURL(file);
     });
 
-    // AUTH CON POPUP DIRECTO Y PERSISTENCIA LOCAL
+    function showAuthError(err) {
+      const errEl = document.getElementById('login-error');
+      const statusEl = document.getElementById('login-status');
+      const btn = document.getElementById('btn-google-login');
+      statusEl.classList.add('hidden');
+      btn.disabled = false;
+      let msg = `Error (${err.code || 'desconocido'}): ${err.message}`;
+      if (err.code === 'auth/unauthorized-domain') {
+        msg = '⚠️ Falta autorizar el dominio imouremartin.github.io en Firebase → Authentication → Settings → Dominios autorizados.';
+      } else if (err.code === 'auth/operation-not-allowed') {
+        msg = '⚠️ El inicio de sesión con Google está desactivado en Firebase → Authentication → Sign-in method.';
+      }
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
+    getRedirectResult(auth).catch((err) => {
+      if (err) showAuthError(err);
+    });
+
     document.getElementById('btn-google-login').onclick = async () => {
       const errEl = document.getElementById('login-error');
       const statusEl = document.getElementById('login-status');
@@ -365,16 +395,16 @@
         await setPersistence(auth, browserLocalPersistence);
         await signInWithPopup(auth, provider);
       } catch (err) {
-        statusEl.classList.add('hidden');
-        btn.disabled = false;
-        let msg = err.message;
-        if (err.code === 'auth/unauthorized-domain') {
-          msg = 'Falta autorizar el dominio imouremartin.github.io en Firebase → Authentication → Settings → Dominios autorizados.';
-        } else if (err.code === 'auth/popup-blocked') {
-          msg = 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.';
+        if (err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') {
+          try {
+            statusEl.textContent = 'Redirigiendo a Google...';
+            await signInWithRedirect(auth, provider);
+          } catch (redErr) {
+            showAuthError(redErr);
+          }
+        } else {
+          showAuthError(err);
         }
-        errEl.textContent = msg;
-        errEl.classList.remove('hidden');
       }
     };
 
@@ -405,7 +435,6 @@
       }
     });
 
-    // FIRESTORE REALTIME
     function initRealtimeListeners() {
       onSnapshot(query(collection(db, 'recipes'), orderBy('createdAt', 'desc')), (snap) => {
         state.recipes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -429,7 +458,6 @@
       });
     }
 
-    // NAVEGACIÓN
     window.switchTab = (tab) => {
       ['recipes', 'detail', 'planner', 'shopping', 'settings'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== tab);
@@ -445,7 +473,6 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // RENDER CATÁLOGO
     window.renderRecipes = () => {
       const catEl = document.getElementById('category-pills');
       catEl.innerHTML = CATEGORIES.map(c => `
@@ -506,7 +533,6 @@
       `).join('');
     };
 
-    // DETALLE DE RECETA
     window.openRecipeDetail = (id) => {
       state.activeRecipeId = id;
       state.detailTab = 'recipe';
@@ -639,7 +665,6 @@
       `;
     };
 
-    // CREAR Y EDITAR RECETAS
     window.openNewRecipeModal = () => {
       openModal(`
         <div class="flex items-center justify-between">
@@ -852,7 +877,6 @@
       showToast('Receta eliminada');
     };
 
-    // IMPORTADOR IA
     window.runAIImport = async () => {
       const url = document.getElementById('imp-url').value.trim();
       const desc = document.getElementById('imp-desc').value.trim();
@@ -919,7 +943,6 @@
       btn.disabled = false;
     };
 
-    // SELECCIÓN PREVIA AL ENVIAR A LA COMPRA
     window.openSendToShopModal = (recipeId) => {
       const r = state.recipes.find(x => x.id === recipeId);
       const ratio = (state.scaleServings || r.servings || 2) / (r.servings || 2);
@@ -968,7 +991,6 @@
       showToast(`${picks.length} ingredientes añadidos a la compra`);
     };
 
-    // LISTA DE LA COMPRA
     window.renderShopping = () => {
       const pendingCount = state.shopping.filter(i => !i.checked).length;
       ['cart-badge-desk', 'cart-badge-mob'].forEach(id => {
@@ -1035,7 +1057,6 @@
       }
     };
 
-    // MENÚ SEMANAL
     window.renderPlanner = () => {
       const daysContainer = document.getElementById('planner-days');
       if (!daysContainer) return;
@@ -1167,7 +1188,6 @@
       showToast('Ingredientes semanales enviados a la lista');
     };
 
-    // TEMPORIZADORES Y WAKE LOCK
     window.startTimer = (mins, label) => {
       const id = Date.now();
       state.timers.push({ id, label, remaining: mins * 60 });
@@ -1207,7 +1227,6 @@
       } catch (e) {}
     };
 
-    // AJUSTES LOCALES Y BACKUP
     function loadLocalSettings() {
       document.getElementById('extractor-url-input').value = localStorage.getItem('lumbre_extractor_url') || '';
       document.getElementById('gemini-key-input').value = localStorage.getItem('lumbre_gemini_key') || '';
@@ -1226,7 +1245,7 @@
     };
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=4').catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=5').catch(() => {});
     }
   </script>
 </body>
