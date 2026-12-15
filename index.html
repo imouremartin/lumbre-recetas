@@ -38,8 +38,11 @@
     .lumbre-gradient { background: linear-gradient(135deg, #C2410C 0%, #EA580C 55%, #F59E0B 100%); }
     @media print {
       .no-print { display: none !important; }
-      body { background: #FFF !important; }
+      body { background: #FFF !important; color: #000 !important; }
       .print-clean { box-shadow: none !important; border: none !important; padding: 0 !important; }
+      .print-cover-img { max-height: 150px !important; width: auto !important; border-radius: 12px !important; break-inside: avoid; }
+      .print-step-img { max-height: 105px !important; width: auto !important; border-radius: 8px !important; break-inside: avoid; }
+      .print-step-card { break-inside: avoid; page-break-inside: avoid; padding: 8px !important; }
     }
   </style>
 </head>
@@ -136,10 +139,10 @@
     </header>
 
     <main class="max-w-4xl mx-auto px-4 pt-5">
-      <!-- VISTA 1: MIS RECETAS (FILTROS ÚNICAMENTE EN DESPLEGABLES LIMPIOS) -->
+      <!-- VISTA 1: MIS RECETAS -->
       <section id="view-recipes" class="space-y-4">
         <div class="relative">
-          <input id="search-input" type="text" oninput="renderRecipes()" placeholder="Buscar receta o qué tengo en la nevera (ej: pollo, calabacín)..." class="w-full bg-white border border-stone-200 rounded-xl pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:border-terracotta" />
+          <input id="search-input" type="text" autocapitalize="sentences" oninput="renderRecipes()" placeholder="Buscar receta o qué tengo en la nevera (ej: Pollo, calabacín)..." class="w-full bg-white border border-stone-200 rounded-xl pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:border-terracotta" />
           <span class="absolute left-3 top-2.5 text-ink-soft">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           </span>
@@ -159,17 +162,7 @@
           </div>
           <div>
             <label class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Etiqueta</label>
-            <select id="tag-select" onchange="state.tag=this.value;renderRecipes()" class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta">
-              <option value="Todas">Todas</option>
-              <option value="Carne">Carne</option>
-              <option value="Pescado">Pescado</option>
-              <option value="Verduras">Verduras</option>
-              <option value="Frutas">Frutas</option>
-              <option value="Pasta/Arroz">Pasta/Arroz</option>
-              <option value="Airfryer">Airfryer</option>
-              <option value="Sin gluten">Sin gluten</option>
-              <option value="Rápida">Rápida</option>
-            </select>
+            <select id="tag-select" onchange="state.tag=this.value;renderRecipes()" class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta"></select>
           </div>
           <div>
             <label class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Orden</label>
@@ -201,7 +194,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-stone-200/80">
           <div>
             <h2 class="font-editorial text-2xl font-semibold">Menú semanal</h2>
-            <p class="text-xs text-ink-muted">Planifica las 5 tomas del día para cada uno o para ambos.</p>
+            <p class="text-xs text-ink-muted">Organiza las 5 tomas del día para cada uno o para ambos.</p>
           </div>
           <div class="flex gap-2">
             <button onclick="clearWeekPlan()" class="px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-ink-muted hover:bg-sand">Limpiar</button>
@@ -237,11 +230,15 @@
             </div>
           </div>
 
-          <form onsubmit="addManualShoppingItem(event)" class="flex gap-2 pt-1">
-            <input id="manual-shop-name" type="text" required placeholder="Añadir producto (ej: Leche, Pan...)" class="flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-terracotta" />
-            <input id="manual-shop-qty" type="number" step="any" placeholder="Cant." class="w-16 bg-paper border border-stone-200 rounded-xl px-2 py-2 text-sm focus:outline-none" />
-            <select id="manual-shop-unit" class="bg-paper border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold"></select>
-            <button type="submit" class="bg-ink text-white px-3.5 py-2 rounded-xl text-sm font-semibold">+</button>
+          <!-- AÑADIR OTROS PRODUCTOS SUELTOS -->
+          <form onsubmit="addManualShoppingItem(event)" class="bg-paper p-2.5 rounded-2xl border border-stone-200/80 space-y-2">
+            <span class="text-[11px] font-semibold text-ink-muted block">Añadir producto suelto (fuera de recetas)</span>
+            <div class="flex gap-1.5">
+              <input id="manual-shop-name" type="text" autocapitalize="sentences" required placeholder="Ej: Leche, Pan, Servilletas..." class="flex-1 bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
+              <input id="manual-shop-qty" type="text" placeholder="1 o 1/2" class="w-16 bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs text-center focus:outline-none" />
+              <select id="manual-shop-unit" onchange="handleUnitSelectChange(this)" class="w-24 bg-white border border-stone-200 rounded-xl px-1.5 py-2 text-xs font-semibold unit-select"></select>
+              <button type="submit" class="bg-ink text-white px-3.5 py-2 rounded-xl text-sm font-semibold shrink-0">+</button>
+            </div>
           </form>
         </div>
 
@@ -321,9 +318,9 @@
 
     window.LUMBRE_GEMINI_KEY = "";
 
-    const DEFAULT_UNITS = ['g', 'unidades', 'cuchara', 'cucharita', 'vaso', 'taza'];
+    const DEFAULT_UNITS = ['Unidades', 'g', 'Cuchara', 'Cucharita', 'Vaso', 'Taza'];
     const CATEGORIES_LIST = ['Entrantes', 'Comidas', 'Cenas', 'Postres', 'Varios'];
-    const TAGS_LIST = ['Carne', 'Pescado', 'Verduras', 'Frutas', 'Pasta/Arroz', 'Airfryer', 'Sin gluten', 'Rápida'];
+    const DEFAULT_TAGS = ['Carne', 'Pescado', 'Verduras', 'Frutas', 'Pasta', 'Arroz', 'Airfryer', 'Sin gluten', 'Rápida'];
     const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
     window.state = {
@@ -333,6 +330,7 @@
       shopping: [],
       priceMemory: {},
       customUnits: [],
+      customTags: [],
       planner: { days: {} },
       category: 'Todas',
       tag: 'Todas',
@@ -350,44 +348,115 @@
       { key: 'dinner', label: 'Cena', icon: `<svg class="w-3.5 h-3.5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>` }
     ];
 
+    // HELPERS DE MAYÚSCULA INICIAL Y FRACCIONES (1/2, 3/4, 1 1/2)
+    window.capFirst = (str) => {
+      if (str === null || str === undefined) return '';
+      const s = String(str).trim();
+      if (!s) return '';
+      if (s.toLowerCase() === 'g') return 'g';
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    };
+
+    window.parseQty = (val) => {
+      if (val === null || val === undefined || val === '') return null;
+      if (typeof val === 'number') return isNaN(val) ? null : val;
+      const s = String(val).trim().replace(',', '.');
+      if (!s) return null;
+      // Fracción mixta ej: "1 1/2"
+      const mixed = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+      if (mixed) {
+        const denom = parseFloat(mixed[3]);
+        return denom ? parseFloat(mixed[1]) + parseFloat(mixed[2]) / denom : null;
+      }
+      // Fracción simple ej: "1/2"
+      const frac = s.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
+      if (frac) {
+        const denom = parseFloat(frac[2]);
+        return denom ? parseFloat(frac[1]) / denom : null;
+      }
+      const num = parseFloat(s);
+      return isNaN(num) ? null : num;
+    };
+
+    window.formatQty = (rawVal, ratio = 1) => {
+      if (rawVal === null || rawVal === undefined || rawVal === '') return '';
+      const rawStr = String(rawVal).trim();
+      if (ratio === 1 && rawStr.includes('/')) return rawStr;
+      const num = parseQty(rawVal);
+      if (num === null) return rawStr;
+      const scaled = Math.round(num * ratio * 100) / 100;
+      const whole = Math.floor(scaled);
+      const dec = Math.round((scaled - whole) * 100) / 100;
+      const fracs = [
+        { d: 0.25, t: '1/4' },
+        { d: 0.33, t: '1/3' },
+        { d: 0.5, t: '1/2' },
+        { d: 0.67, t: '2/3' },
+        { d: 0.75, t: '3/4' }
+      ];
+      const match = fracs.find(f => Math.abs(dec - f.d) < 0.03);
+      if (match) return whole > 0 ? `${whole} ${match.t}` : match.t;
+      return String(Math.round(scaled * 10) / 10).replace('.', ',');
+    };
+
+    window.autoResizeTextarea = (el) => {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = (el.scrollHeight + 2) + 'px';
+    };
+
+    // UNIDADES Y ETIQUETAS AMPLIABLES CON MAYÚSCULA INICIAL
     window.getAllUnits = () => {
-      const merged = [...DEFAULT_UNITS, ...(state.customUnits || [])];
+      const merged = [...DEFAULT_UNITS, ...(state.customUnits || []).map(capFirst)];
       return [...new Set(merged)];
     };
 
-    window.buildUnitOptionsHTML = (selectedUnit) => {
+    window.getAllTags = () => {
+      const merged = [...DEFAULT_TAGS, ...(state.customTags || []).map(capFirst)];
+      return [...new Set(merged)];
+    };
+
+    function populateFilterDropdowns() {
+      const tagFilter = document.getElementById('tag-select');
+      if (tagFilter) {
+        const current = state.tag || 'Todas';
+        tagFilter.innerHTML = `<option value="Todas">Todas</option>` +
+          getAllTags().map(t => `<option value="${t}" ${t === current ? 'selected' : ''}>${t}</option>`).join('');
+      }
+      const shopUnit = document.getElementById('manual-shop-unit');
+      if (shopUnit) {
+        shopUnit.innerHTML = buildUnitOptionsHTML(shopUnit.value || 'Unidades', false);
+      }
+    }
+
+    window.buildUnitOptionsHTML = (selectedUnit, includeNew = true) => {
       const units = getAllUnits();
-      const val = (selectedUnit || 'g').trim();
+      const val = capFirst(selectedUnit || 'Unidades');
       const hasVal = units.some(u => u.toLowerCase() === val.toLowerCase());
       let opts = units.map(u => `<option value="${u}" ${u.toLowerCase() === val.toLowerCase() ? 'selected' : ''}>${u}</option>`).join('');
       if (val && !hasVal) {
         opts = `<option value="${val}" selected>${val}</option>` + opts;
       }
-      opts += `<option value="__NEW__">+ Nueva unidad...</option>`;
+      if (includeNew) opts += `<option value="__NEW__">+ Nueva...</option>`;
       return opts;
     };
 
     window.handleUnitSelectChange = async (selectEl) => {
       if (selectEl.value !== '__NEW__') return;
-      const newUnit = prompt('Escribe el nombre de la nueva unidad (ej: ml, pizca, lata, diente):');
+      const newUnit = prompt('Nueva unidad (ej: ml, Pizca, Lata, Diente):');
       if (newUnit && newUnit.trim()) {
-        const clean = newUnit.trim();
+        const clean = capFirst(newUnit.trim());
         const nextCustom = [...new Set([...(state.customUnits || []), clean])];
         state.customUnits = nextCustom;
         await setDoc(doc(db, 'shared', 'units'), { list: nextCustom }, { merge: true }).catch(() => {});
         document.querySelectorAll('.unit-select').forEach(sel => {
           const prev = sel === selectEl ? clean : sel.value;
-          sel.innerHTML = buildUnitOptionsHTML(prev);
+          sel.innerHTML = buildUnitOptionsHTML(prev, sel.id !== 'manual-shop-unit');
         });
       } else {
-        selectEl.value = 'g';
+        selectEl.value = 'Unidades';
       }
     };
-
-    function populateManualShopUnit() {
-      const sel = document.getElementById('manual-shop-unit');
-      if (sel) sel.innerHTML = getAllUnits().map(u => `<option value="${u}">${u}</option>`).join('');
-    }
 
     window.showToast = (msg) => {
       const el = document.getElementById('toast');
@@ -399,6 +468,9 @@
     window.openModal = (html) => {
       document.getElementById('modal-content').innerHTML = html;
       document.getElementById('modal-backdrop').classList.remove('hidden');
+      setTimeout(() => {
+        document.querySelectorAll('#modal-content textarea').forEach(autoResizeTextarea);
+      }, 20);
     };
 
     window.closeModal = () => {
@@ -414,6 +486,11 @@
       const btn = document.getElementById('profile-btn');
       if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
         menu.classList.add('hidden');
+      }
+      const tagsDrop = document.getElementById('f-tags-dropdown');
+      const tagsBtn = document.getElementById('f-tags-btn');
+      if (tagsDrop && !tagsDrop.classList.contains('hidden') && !tagsDrop.contains(e.target) && tagsBtn && !tagsBtn.contains(e.target)) {
+        tagsDrop.classList.add('hidden');
       }
     });
 
@@ -484,11 +561,11 @@
         setDoc(doc(db, 'shared', 'members'), {
           [safeKey]: {
             email: user.email,
-            name: displayName.split(' ')[0]
+            name: capFirst(displayName.split(' ')[0])
           }
         }, { merge: true }).catch(() => {});
 
-        populateManualShopUnit();
+        populateFilterDropdowns();
         initRealtimeListeners();
         switchTab('recipes');
       } else {
@@ -500,22 +577,25 @@
 
     function initRealtimeListeners() {
       onSnapshot(doc(db, 'shared', 'config'), (snap) => {
-        if (snap.exists()) {
-          window.LUMBRE_GEMINI_KEY = snap.data().geminiKey || "";
-        }
+        if (snap.exists()) window.LUMBRE_GEMINI_KEY = snap.data().geminiKey || "";
       });
 
       onSnapshot(doc(db, 'shared', 'units'), (snap) => {
         if (snap.exists()) {
           state.customUnits = snap.data().list || [];
-          populateManualShopUnit();
+          populateFilterDropdowns();
+        }
+      });
+
+      onSnapshot(doc(db, 'shared', 'tags'), (snap) => {
+        if (snap.exists()) {
+          state.customTags = snap.data().list || [];
+          populateFilterDropdowns();
         }
       });
 
       onSnapshot(doc(db, 'shared', 'priceMemory'), (snap) => {
-        if (snap.exists()) {
-          state.priceMemory = snap.data() || {};
-        }
+        if (snap.exists()) state.priceMemory = snap.data() || {};
       });
 
       onSnapshot(query(collection(db, 'recipes'), orderBy('createdAt', 'desc')), (snap) => {
@@ -547,14 +627,14 @@
 
     function getPeopleInfo() {
       const myEmail = state.user?.email || '';
-      const myName = (state.user?.displayName || myEmail.split('@')[0]).split(' ')[0] || 'Yo';
+      const myName = capFirst((state.user?.displayName || myEmail.split('@')[0]).split(' ')[0]) || 'Yo';
       const all = Object.values(state.members || {});
       const partnerObj = all.find(m => m.email && m.email !== myEmail);
       return {
         myEmail,
         myName,
         partnerEmail: partnerObj ? partnerObj.email : 'partner',
-        partnerName: partnerObj ? partnerObj.name : 'Pareja'
+        partnerName: partnerObj ? capFirst(partnerObj.name) : 'Pareja'
       };
     }
 
@@ -573,14 +653,14 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // RENDER CATÁLOGO CON DESPLEGABLES LIMPIOS
+    // RENDER CATÁLOGO
     window.renderRecipes = () => {
       const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
       const sort = document.getElementById('sort-select').value;
 
       let list = state.recipes.filter(r => {
         if (state.category !== 'Todas' && r.category !== state.category) return false;
-        if (state.tag !== 'Todas' && !(r.tags || []).includes(state.tag)) return false;
+        if (state.tag !== 'Todas' && !(r.tags || []).some(t => t.toLowerCase() === state.tag.toLowerCase())) return false;
         if (q) {
           const terms = q.split(',').map(s => s.trim()).filter(Boolean);
           const hay = (r.title + ' ' + (r.ingredients || []).map(i => i.name).join(' ')).toLowerCase();
@@ -613,9 +693,9 @@
           </div>
           <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
             <div>
-              <h3 class="font-editorial text-lg font-semibold leading-snug text-ink line-clamp-2">${r.title}</h3>
+              <h3 class="font-editorial text-lg font-semibold leading-snug text-ink line-clamp-2">${capFirst(r.title)}</h3>
               <div class="flex flex-wrap gap-1 mt-2">
-                ${(r.tags || []).slice(0, 3).map(t => `<span class="text-[10px] bg-paper border border-stone-200 px-2 py-0.5 rounded-md text-ink-muted">${t}</span>`).join('')}
+                ${(r.tags || []).slice(0, 3).map(t => `<span class="text-[10px] bg-paper border border-stone-200 px-2 py-0.5 rounded-md text-ink-muted">${capFirst(t)}</span>`).join('')}
               </div>
             </div>
             <div class="flex items-center justify-between text-xs text-ink-muted pt-2 border-t border-stone-100">
@@ -637,7 +717,7 @@
       `).join('');
     };
 
-    // DETALLE DE RECETA
+    // DETALLE DE RECETA (CON FOTOS OPTIMIZADAS PARA PDF SIN CORTES Y FRACCIONES)
     window.openRecipeDetail = (id) => {
       state.activeRecipeId = id;
       state.detailTab = 'recipe';
@@ -674,15 +754,15 @@
         </div>
 
         <div class="bg-white rounded-3xl overflow-hidden border border-stone-200/80 shadow-xs">
-          ${r.coverImage ? `<img src="${r.coverImage}" class="w-full h-56 sm:h-72 object-cover" />` : ''}
+          ${r.coverImage ? `<img src="${r.coverImage}" class="w-full h-56 sm:h-72 object-cover print-cover-img" />` : ''}
           <div class="p-5 sm:p-7 space-y-5">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="bg-terracotta-light text-terracotta font-semibold px-3 py-1 rounded-full">${r.category || 'Varios'}</span>
-              ${(r.tags || []).map(t => `<span class="bg-sand text-ink-muted px-2.5 py-1 rounded-full">${t}</span>`).join('')}
+              ${(r.tags || []).map(t => `<span class="bg-sand text-ink-muted px-2.5 py-1 rounded-full">${capFirst(t)}</span>`).join('')}
               <span class="text-ink-soft ml-auto">Subida por <strong>${r.createdBy?.name || r.createdBy?.email}</strong></span>
             </div>
 
-            <h1 class="font-editorial text-3xl sm:text-4xl font-semibold text-ink">${r.title}</h1>
+            <h1 class="font-editorial text-3xl sm:text-4xl font-semibold text-ink">${capFirst(r.title)}</h1>
 
             <div class="flex flex-wrap items-center gap-4 bg-paper p-3.5 rounded-2xl border border-stone-200/60 text-sm">
               <div class="inline-flex items-center gap-1.5">
@@ -712,11 +792,11 @@
                   <h3 class="font-editorial text-xl font-semibold">Ingredientes</h3>
                   <ul class="space-y-2">
                     ${(r.ingredients || []).map((ing) => {
-                      const scaled = ing.qty ? Math.round(ing.qty * ratio * 10) / 10 : '';
+                      const scaled = formatQty(ing.qty, ratio);
                       return `
                         <li class="flex items-start gap-2.5 text-sm p-2 rounded-xl bg-paper/70">
-                          <input type="checkbox" class="mt-1 accent-terracotta" />
-                          <span><strong>${scaled} ${ing.unit || ''}</strong> ${ing.name}</span>
+                          <input type="checkbox" class="mt-1 accent-terracotta no-print" />
+                          <span><strong>${scaled} ${capFirst(ing.unit || '')}</strong> ${capFirst(ing.name)}</span>
                         </li>
                       `;
                     }).join('')}
@@ -727,18 +807,18 @@
                   <h3 class="font-editorial text-xl font-semibold">Preparación</h3>
                   <ol class="space-y-4">
                     ${(r.steps || []).map((step, i) => {
-                      const linkedText = (step.text || '').replace(/(\d+(?:\s*[-–a]\s*\d+)?)\s*(minutos|mins|min)\b/gi, (match, rangeStr) => {
+                      const linkedText = capFirst(step.text || '').replace(/(\d+(?:\s*[-–a]\s*\d+)?)\s*(minutos|mins|min)\b/gi, (match, rangeStr) => {
                         const nums = rangeStr.match(/\d+/g);
                         const targetMins = parseInt(nums[nums.length - 1], 10);
                         return `<button type="button" onclick="startTimer(${targetMins}, 'Paso ${i+1}')" class="inline-flex items-center gap-1 bg-terracotta-light text-terracotta font-semibold px-2 py-0.5 rounded-md text-xs align-baseline no-print">⏱ ${match}</button>`;
                       });
                       return `
-                        <li class="bg-paper p-4 rounded-2xl border border-stone-200/60 space-y-2.5">
+                        <li class="bg-paper p-4 rounded-2xl border border-stone-200/60 space-y-2.5 print-step-card">
                           <div class="flex items-start gap-3">
                             <span class="w-6 h-6 rounded-full bg-terracotta text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
                             <p class="text-sm leading-relaxed flex-1">${linkedText}</p>
                           </div>
-                          ${step.image ? `<img src="${step.image}" class="w-full max-h-56 object-cover rounded-xl" />` : ''}
+                          ${step.image ? `<img src="${step.image}" class="w-full max-h-48 object-cover rounded-xl print-step-img" />` : ''}
                         </li>
                       `;
                     }).join('')}
@@ -746,10 +826,10 @@
                 </div>
               </div>
 
-              <div class="bg-sand/60 p-4 rounded-2xl space-y-2">
+              <div class="bg-sand/60 p-4 rounded-2xl space-y-2 no-print">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-ink-muted">Notas de cocina</h4>
-                <textarea id="recipe-notes-box" rows="2" placeholder="Apunta trucos para la próxima vez..." class="w-full bg-white border border-stone-200 rounded-xl p-2.5 text-sm">${r.notes || ''}</textarea>
-                <button onclick="saveRecipeNotes('${r.id}')" class="text-xs font-semibold bg-ink text-white px-3 py-1.5 rounded-lg no-print">Guardar nota</button>
+                <textarea id="recipe-notes-box" rows="2" autocapitalize="sentences" placeholder="Apunta trucos para la próxima vez..." class="w-full bg-white border border-stone-200 rounded-xl p-2.5 text-sm">${r.notes || ''}</textarea>
+                <button onclick="saveRecipeNotes('${r.id}')" class="text-xs font-semibold bg-ink text-white px-3 py-1.5 rounded-lg">Guardar nota</button>
               </div>
 
               <div class="pt-4 border-t border-stone-200 flex justify-end no-print">
@@ -787,7 +867,7 @@
       `;
     };
 
-    // MODAL NUEVA RECETA
+    // MODAL NUEVA RECETA Y EDICIÓN
     window.openNewRecipeModal = () => {
       openModal(`
         <div class="flex items-center justify-between">
@@ -846,28 +926,32 @@
       `);
     };
 
+    // FILA DE INGREDIENTE RESPONSIVE (2 LÍNEAS PARA QUE LA X SE VEA BIEN EN MÓVIL Y SOPORTE FRACCIONES)
     function renderIngRowHTML(i = {}) {
       return `
-        <div class="flex gap-1.5 items-center ing-row">
-          <input placeholder="Cant." type="number" step="any" value="${i.qty || ''}" class="w-16 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-qty" />
-          <select onchange="handleUnitSelectChange(this)" class="w-24 bg-white border border-stone-200 rounded-lg px-1.5 py-1.5 text-xs unit-select ing-unit">
-            ${buildUnitOptionsHTML(i.unit || 'g')}
-          </select>
-          <input placeholder="Ingrediente" value="${i.name || ''}" class="flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-name" />
-          <button type="button" onclick="this.closest('.ing-row').remove()" title="Eliminar ingrediente" class="w-7 h-7 rounded-lg bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center shrink-0">✕</button>
+        <div class="bg-white p-2 rounded-xl border border-stone-200 space-y-1.5 ing-row">
+          <div class="flex items-center gap-1.5">
+            <input placeholder="Cant. (1/2)" type="text" value="${i.qty ?? ''}" class="w-20 bg-paper border border-stone-200 rounded-lg px-2 py-1.5 text-xs text-center font-semibold ing-qty" />
+            <select onchange="handleUnitSelectChange(this)" class="flex-1 bg-paper border border-stone-200 rounded-lg px-2 py-1.5 text-xs font-medium unit-select ing-unit">
+              ${buildUnitOptionsHTML(i.unit || 'Unidades')}
+            </select>
+            <button type="button" onclick="this.closest('.ing-row').remove()" title="Eliminar ingrediente" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center shrink-0">✕</button>
+          </div>
+          <input placeholder="Nombre del ingrediente (ej: Tomate maduro)" autocapitalize="sentences" value="${capFirst(i.name || '')}" class="w-full bg-paper border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs ing-name" />
         </div>
       `;
     }
 
+    // PASO AUTOAJUSTABLE AL TEXTO (SIN RESIZE MANUAL)
     function renderStepRowHTML(s = {}) {
       return `
         <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-2 step-row">
-          <div class="flex items-start gap-1.5">
-            <textarea rows="2" placeholder="Describe el paso..." class="flex-1 text-xs focus:outline-none step-text">${s.text || ''}</textarea>
+          <div class="flex items-start gap-2">
+            <textarea rows="1" autocapitalize="sentences" oninput="autoResizeTextarea(this)" placeholder="Describe el paso..." class="flex-1 text-xs leading-relaxed resize-none overflow-hidden focus:outline-none step-text">${capFirst(s.text || '')}</textarea>
             <button type="button" onclick="this.closest('.step-row').remove()" title="Eliminar paso" class="w-7 h-7 rounded-lg bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center shrink-0">✕</button>
           </div>
           ${s.image ? `
-            <div class="relative inline-block step-img-wrap">
+            <div class="step-img-wrap">
               <img src="${s.image}" class="h-24 w-auto rounded-lg object-cover border border-stone-200" />
               <button type="button" onclick="const row=this.closest('.step-row'); row.querySelector('.step-img-data').value=''; this.closest('.step-img-wrap').remove();" class="mt-1 text-[11px] text-red-600 font-semibold block">✕ Quitar foto de este paso</button>
             </div>
@@ -878,15 +962,49 @@
       `;
     }
 
+    // DESPLEGABLE DE ETIQUETAS CON CASILLAS Y OPCIÓN DE CREAR NUEVA ETIQUETA
+    window.updateTagsDropdownSummary = () => {
+      const checked = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => cb.value);
+      const lbl = document.getElementById('f-tags-btn-label');
+      if (lbl) {
+        lbl.textContent = checked.length ? checked.join(', ') : 'Seleccionar etiquetas...';
+      }
+    };
+
+    window.addNewCustomTag = async () => {
+      const input = document.getElementById('new-tag-input');
+      const raw = (input?.value || '').trim();
+      if (!raw) return;
+      const clean = capFirst(raw);
+      const nextCustom = [...new Set([...(state.customTags || []), clean])];
+      state.customTags = nextCustom;
+      await setDoc(doc(db, 'shared', 'tags'), { list: nextCustom }, { merge: true }).catch(() => {});
+      populateFilterDropdowns();
+
+      const listEl = document.getElementById('f-tags-checkboxes');
+      if (listEl && ![...listEl.querySelectorAll('.f-tag-cb')].some(cb => cb.value.toLowerCase() === clean.toLowerCase())) {
+        listEl.insertAdjacentHTML('beforeend', `
+          <label class="flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-paper text-xs cursor-pointer">
+            <input type="checkbox" value="${clean}" checked onchange="updateTagsDropdownSummary()" class="f-tag-cb accent-terracotta w-4 h-4" />
+            <span>${clean}</span>
+          </label>
+        `);
+      }
+      input.value = '';
+      updateTagsDropdownSummary();
+    };
+
     function buildRecipeFormHTML(r) {
-      const ings = r?.ingredients || [{ qty: '', unit: 'g', name: '' }];
+      const ings = r?.ingredients || [{ qty: '', unit: 'Unidades', name: '' }];
       const steps = r?.steps || [{ text: '', image: '' }];
-      const selectedTags = r?.tags || [];
+      const selectedTags = (r?.tags || []).map(capFirst);
+      const allTags = getAllTags();
+
       return `
         <form onsubmit="saveRecipeForm(event, '${r?.id || ''}')" class="space-y-3 text-sm">
           <div>
             <label class="text-xs font-semibold block mb-1">Título de la receta *</label>
-            <input id="f-title" required value="${r?.title || ''}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2" />
+            <input id="f-title" required autocapitalize="sentences" value="${capFirst(r?.title || '')}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2" />
           </div>
           <div class="grid grid-cols-3 gap-2">
             <div>
@@ -905,20 +1023,30 @@
             </div>
           </div>
 
-          <!-- ETIQUETAS CON CASILLAS DE VERIFICACIÓN (CHECKBOXES) -->
-          <div>
-            <label class="text-xs font-semibold block mb-1.5">Etiquetas</label>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-              ${TAGS_LIST.map(t => `
-                <label class="flex items-center gap-2 bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs cursor-pointer">
-                  <input type="checkbox" value="${t}" class="f-tag-cb accent-terracotta w-4 h-4" ${selectedTags.includes(t) ? 'checked' : ''} />
-                  <span class="truncate">${t}</span>
-                </label>
-              `).join('')}
+          <!-- DESPLEGABLE DE ETIQUETAS CON CASILLAS + CREAR NUEVA -->
+          <div class="relative">
+            <label class="text-xs font-semibold block mb-1">Etiquetas</label>
+            <button type="button" id="f-tags-btn" onclick="document.getElementById('f-tags-dropdown').classList.toggle('hidden')" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs text-left flex items-center justify-between">
+              <span id="f-tags-btn-label" class="truncate text-ink">${selectedTags.length ? selectedTags.join(', ') : 'Seleccionar etiquetas...'}</span>
+              <span class="text-ink-soft ml-2">▾</span>
+            </button>
+            <div id="f-tags-dropdown" class="hidden mt-1.5 bg-white border border-stone-200 rounded-2xl p-2.5 shadow-lg space-y-2">
+              <div id="f-tags-checkboxes" class="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto">
+                ${allTags.map(t => `
+                  <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-paper text-xs cursor-pointer">
+                    <input type="checkbox" value="${t}" onchange="updateTagsDropdownSummary()" class="f-tag-cb accent-terracotta w-4 h-4" ${selectedTags.some(st => st.toLowerCase() === t.toLowerCase()) ? 'checked' : ''} />
+                    <span class="truncate">${t}</span>
+                  </label>
+                `).join('')}
+              </div>
+              <div class="flex gap-1.5 pt-1.5 border-t border-stone-100">
+                <input id="new-tag-input" type="text" autocapitalize="sentences" placeholder="Nueva etiqueta..." class="flex-1 bg-paper border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none" />
+                <button type="button" onclick="addNewCustomTag()" class="bg-terracotta text-white text-xs font-semibold px-3 py-1.5 rounded-lg">+ Añadir</button>
+              </div>
             </div>
           </div>
 
-          <!-- FOTO PRINCIPAL CON VISTA PREVIA Y BOTÓN DE QUITAR -->
+          <!-- FOTO PRINCIPAL -->
           <div>
             <label class="text-xs font-semibold block mb-1">Foto principal</label>
             <div id="f-cover-wrap" class="${r?.coverImage ? '' : 'hidden'} mb-2">
@@ -934,7 +1062,7 @@
               <label class="text-xs font-semibold">Ingredientes</label>
               <button type="button" onclick="addIngRow()" class="text-xs text-terracotta font-semibold">+ Añadir ingrediente</button>
             </div>
-            <div id="f-ings-list" class="space-y-1.5">
+            <div id="f-ings-list" class="space-y-2">
               ${ings.map(i => renderIngRowHTML(i)).join('')}
             </div>
           </div>
@@ -955,7 +1083,7 @@
     }
 
     window.addIngRow = () => {
-      document.getElementById('f-ings-list').insertAdjacentHTML('beforeend', renderIngRowHTML({ unit: 'g' }));
+      document.getElementById('f-ings-list').insertAdjacentHTML('beforeend', renderIngRowHTML({ unit: 'Unidades' }));
     };
 
     window.addStepRow = () => {
@@ -968,26 +1096,29 @@
       const coverFile = document.getElementById('f-cover-file').files[0];
       if (coverFile) coverImage = await compressImageFile(coverFile);
 
-      const ingredients = [...document.querySelectorAll('.ing-row')].map(row => ({
-        qty: parseFloat(row.querySelector('.ing-qty').value) || null,
-        unit: row.querySelector('.ing-unit').value.trim(),
-        name: row.querySelector('.ing-name').value.trim()
-      })).filter(i => i.name);
+      const ingredients = [...document.querySelectorAll('.ing-row')].map(row => {
+        const rawQty = row.querySelector('.ing-qty').value.trim();
+        return {
+          qty: rawQty || null,
+          unit: capFirst(row.querySelector('.ing-unit').value.trim()),
+          name: capFirst(row.querySelector('.ing-name').value.trim())
+        };
+      }).filter(i => i.name);
 
       const stepRows = [...document.querySelectorAll('.step-row')];
       const steps = [];
       for (const row of stepRows) {
-        const text = row.querySelector('.step-text').value.trim();
+        const text = capFirst(row.querySelector('.step-text').value.trim());
         let image = row.querySelector('.step-img-data').value;
         const file = row.querySelector('.step-file').files[0];
         if (file) image = await compressImageFile(file);
         if (text || image) steps.push({ text, image });
       }
 
-      const tags = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => cb.value);
+      const tags = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => capFirst(cb.value));
 
       const payload = {
-        title: document.getElementById('f-title').value.trim(),
+        title: capFirst(document.getElementById('f-title').value.trim()),
         category: document.getElementById('f-cat').value,
         prepTime: parseInt(document.getElementById('f-time').value) || 20,
         servings: parseInt(document.getElementById('f-servings').value) || 2,
@@ -1006,8 +1137,8 @@
         if (JSON.stringify(prev.ingredients) !== JSON.stringify(payload.ingredients)) {
           changes.push({
             field: 'Ingredientes',
-            before: (prev.ingredients || []).map(i => `${i.qty||''}${i.unit||''} ${i.name}`).join(', '),
-            after: payload.ingredients.map(i => `${i.qty||''}${i.unit||''} ${i.name}`).join(', ')
+            before: (prev.ingredients || []).map(i => `${i.qty||''} ${i.unit||''} ${i.name}`).join(', '),
+            after: payload.ingredients.map(i => `${i.qty||''} ${i.unit||''} ${i.name}`).join(', ')
           });
         }
         if (JSON.stringify(prev.steps.map(s=>s.text)) !== JSON.stringify(payload.steps.map(s=>s.text))) {
@@ -1038,7 +1169,7 @@
     };
 
     window.saveRecipeNotes = async (id) => {
-      const notes = document.getElementById('recipe-notes-box').value;
+      const notes = capFirst(document.getElementById('recipe-notes-box').value);
       await updateDoc(doc(db, 'recipes', id), { notes });
       showToast('Nota guardada');
     };
@@ -1141,13 +1272,13 @@
         progBar.style.width = '72%';
 
         const prompt = `Eres un chef y asistente de cocina experto. Analiza estas ${capturedFrames.length} capturas secuenciales (numeradas del 0 al ${capturedFrames.length - 1}) de un vídeo de receta y extrae la receta completa en español.
-Usa exclusivamente estas unidades cuando encajen: g, unidades, cuchara, cucharita, vaso, taza.
+Usa exclusivamente estas unidades: Unidades, g, Cuchara, Cucharita, Vaso, Taza. Puedes usar fracciones como "1/2" si aplica.
 Usa exclusivamente una de estas categorías: Entrantes, Comidas, Cenas, Postres, Varios.
-Usa exclusivamente etiquetas de esta lista: Carne, Pescado, Verduras, Frutas, Pasta/Arroz, Airfryer, Sin gluten, Rápida.
+Usa exclusivamente etiquetas de esta lista: ${getAllTags().join(', ')}.
 Para cada paso indica en "frameIndex" el número de captura (0 a ${capturedFrames.length - 1}) que mejor ilustra ese paso, y en "coverIndex" el número de captura del plato terminado.
 Si solo se ven ingredientes escritos y no todos los pasos, deduce y redacta los pasos completos y lógicos.
 Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
-{"title":"","category":"Comidas","prepTime":25,"servings":2,"tags":["Carne"],"coverIndex":${Math.max(0, capturedFrames.length - 1)},"ingredients":[{"qty":200,"unit":"g","name":"ingrediente"}],"steps":[{"text":"Paso 1","frameIndex":0}]}`;
+{"title":"","category":"Comidas","prepTime":25,"servings":2,"tags":["Carne"],"coverIndex":${Math.max(0, capturedFrames.length - 1)},"ingredients":[{"qty":"200","unit":"g","name":"Ingrediente"}],"steps":[{"text":"Paso 1","frameIndex":0}]}`;
 
         parts.push({ text: prompt });
 
@@ -1164,18 +1295,17 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
         const raw = json.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
         const data = JSON.parse(raw);
 
-        document.getElementById('f-title').value = data.title || '';
+        document.getElementById('f-title').value = capFirst(data.title || '');
         if (CATEGORIES_LIST.includes(data.category)) document.getElementById('f-cat').value = data.category;
         document.getElementById('f-time').value = data.prepTime || 25;
         document.getElementById('f-servings').value = data.servings || 2;
 
-        // Marcar casillas de etiquetas automáticamente
         const aiTags = (data.tags || []).map(t => t.toLowerCase());
         document.querySelectorAll('.f-tag-cb').forEach(cb => {
           cb.checked = aiTags.includes(cb.value.toLowerCase());
         });
+        updateTagsDropdownSummary();
 
-        // Foto principal extraída del vídeo
         const coverIdx = typeof data.coverIndex === 'number' && capturedFrames[data.coverIndex]
           ? data.coverIndex
           : Math.max(0, capturedFrames.length - 1);
@@ -1196,6 +1326,8 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
           return renderStepRowHTML({ text: s.text, image: stepImg });
         }).join('');
 
+        document.querySelectorAll('#modal-content textarea').forEach(autoResizeTextarea);
+
         progBar.style.width = '100%';
         progText.textContent = `¡Listo en ${seconds}s!`;
         showToast('Receta extraída con fotos. Revisa y guarda');
@@ -1208,62 +1340,86 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       }
     };
 
-    // SELECCIÓN PREVIA AL ENVIAR A LA COMPRA
-    window.openSendToShopModal = (recipeId) => {
-      const r = state.recipes.find(x => x.id === recipeId);
-      const ratio = (state.scaleServings || r.servings || 2) / (r.servings || 2);
-      openModal(`
-        <div class="flex items-center justify-between">
-          <h3 class="font-editorial text-xl font-semibold">¿Qué añadimos a la compra?</h3>
-          <button onclick="closeModal()" class="text-xl text-ink-muted">✕</button>
-        </div>
-        <p class="text-xs text-ink-muted">Desmarca lo que ya tengas en casa (para ${state.scaleServings} raciones).</p>
-        <div class="space-y-2 max-h-64 overflow-y-auto">
-          ${(r.ingredients || []).map((ing, idx) => {
-            const qty = ing.qty ? Math.round(ing.qty * ratio * 10) / 10 : 1;
-            const already = state.shopping.some(s => s.name.toLowerCase() === ing.name.toLowerCase() && !s.checked);
-            return `
-              <label class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-stone-200 text-sm">
-                <div class="flex items-center gap-2.5">
-                  <input type="checkbox" checked data-idx="${idx}" class="shop-pick accent-sage" />
-                  <span><strong>${qty} ${ing.unit || 'unidades'}</strong> ${ing.name}</span>
-                </div>
-                ${already ? `<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Ya en lista</span>` : ''}
-              </label>
-            `;
-          }).join('')}
-        </div>
-        <button onclick="confirmSendToShop('${r.id}')" class="w-full bg-sage text-white font-semibold py-3 rounded-xl">Añadir seleccionados</button>
-      `);
-    };
+    // CONVERSIÓN INTELIGENTE A "UNIDADES" PARA LA COMPRA (EXCEPTO GRAMOS)
+    function normalizeShoppingUnitAndQty(rawQty, rawUnit, ratio = 1) {
+      const uLower = (rawUnit || '').toLowerCase().trim();
+      if (uLower === 'g' || uLower === 'gr' || uLower === 'gramos') {
+        const num = parseQty(rawQty);
+        return { qty: num ? Math.round(num * ratio) : 100, unit: 'g' };
+      }
+      // Si es Unidades o medidas de cocina (Cuchara, Vaso, Taza), de base pasa a Unidades
+      if (uLower === 'unidades' || uLower === 'unidad' || uLower === 'ud') {
+        return { qty: formatQty(rawQty, ratio) || '1', unit: 'Unidades' };
+      }
+      return { qty: '1', unit: 'Unidades' };
+    }
 
     function getRememberedPrice(name) {
       const key = name.toLowerCase().trim().replace(/\./g, '_');
       return state.priceMemory?.[key] || { price: 0, priceMode: 'ud' };
     }
 
-    window.confirmSendToShop = async (recipeId) => {
+    // SELECCIÓN PREVIA AL ENVIAR UNA RECETA A LA COMPRA (EN UNIDADES POR DEFECTO, EDITABLE)
+    window.singleShopDraft = [];
+    window.openSendToShopModal = (recipeId) => {
       const r = state.recipes.find(x => x.id === recipeId);
       const ratio = (state.scaleServings || r.servings || 2) / (r.servings || 2);
+      window.singleShopDraft = (r.ingredients || []).map(ing => {
+        const norm = normalizeShoppingUnitAndQty(ing.qty, ing.unit, ratio);
+        return { name: capFirst(ing.name), qty: norm.qty, unit: norm.unit };
+      });
+
+      openModal(`
+        <div class="flex items-center justify-between">
+          <h3 class="font-editorial text-xl font-semibold">¿Qué añadimos a la compra?</h3>
+          <button onclick="closeModal()" class="text-xl text-ink-muted">✕</button>
+        </div>
+        <p class="text-xs text-ink-muted">Por defecto en Unidades (puedes cambiarlo a gramos u otra medida):</p>
+        <div class="space-y-2 max-h-72 overflow-y-auto">
+          ${window.singleShopDraft.map((item, idx) => {
+            const already = state.shopping.some(s => s.name.toLowerCase() === item.name.toLowerCase() && !s.checked);
+            return `
+              <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="flex items-center gap-2 font-semibold text-ink flex-1 truncate">
+                    <input type="checkbox" checked data-idx="${idx}" class="shop-pick accent-sage w-4 h-4 shrink-0" />
+                    <span class="truncate">${item.name}</span>
+                  </label>
+                  ${already ? `<span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full shrink-0">Ya en lista</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 pl-6">
+                  <input type="text" value="${item.qty}" onchange="window.singleShopDraft[${idx}].qty = this.value.trim() || '1'" class="w-16 bg-paper border border-stone-200 rounded-lg px-2 py-1 text-center font-semibold" />
+                  <select onchange="handleUnitSelectChange(this); window.singleShopDraft[${idx}].unit = this.value" class="flex-1 bg-paper border border-stone-200 rounded-lg px-2 py-1 unit-select">
+                    ${buildUnitOptionsHTML(item.unit)}
+                  </select>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        <button onclick="confirmSendToShop()" class="w-full bg-sage text-white font-semibold py-3 rounded-xl">Añadir seleccionados</button>
+      `);
+    };
+
+    window.confirmSendToShop = async () => {
       const picks = [...document.querySelectorAll('.shop-pick:checked')].map(el => parseInt(el.dataset.idx));
       for (const idx of picks) {
-        const ing = r.ingredients[idx];
-        const qty = ing.qty ? Math.round(ing.qty * ratio * 10) / 10 : 1;
-        const mem = getRememberedPrice(ing.name);
+        const item = window.singleShopDraft[idx];
+        const mem = getRememberedPrice(item.name);
         await addDoc(collection(db, 'shopping'), {
-          name: ing.name,
-          qty,
-          unit: ing.unit || 'unidades',
+          name: capFirst(item.name),
+          qty: item.qty || '1',
+          unit: capFirst(item.unit || 'Unidades'),
           price: mem.price,
           priceMode: mem.priceMode,
           checked: false
         });
       }
       closeModal();
-      showToast(`${picks.length} ingredientes añadidos a la compra`);
+      showToast(`${picks.length} productos añadidos a la compra`);
     };
 
-    // LISTA DE LA COMPRA (PRECIO INICIAL 0 € Y MEMORIA DE ÚLTIMO PRECIO)
+    // LISTA DE LA COMPRA
     window.renderShopping = () => {
       const pendingCount = state.shopping.filter(i => !i.checked).length;
       ['cart-badge-desk', 'cart-badge-mob'].forEach(id => {
@@ -1274,10 +1430,11 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
 
       let total = 0, inCart = 0;
       state.shopping.forEach(item => {
-        const qty = parseFloat(item.qty) || 1;
+        const qty = parseQty(item.qty) || 1;
         const price = parseFloat(item.price) || 0;
+        const uLower = (item.unit || '').toLowerCase();
         const subtotal = item.priceMode === 'kg'
-          ? (['g', 'gr', 'ml'].includes((item.unit||'').toLowerCase()) ? (qty / 1000) * price : qty * price)
+          ? (['g', 'gr', 'ml'].includes(uLower) ? (qty / 1000) * price : qty * price)
           : qty * price;
         total += subtotal;
         if (item.checked) inCart += subtotal;
@@ -1298,8 +1455,8 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
           <div class="flex items-center gap-3 flex-1 min-w-0">
             <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShopItem('${item.id}', ${!item.checked})" class="w-5 h-5 accent-sage shrink-0" />
             <div class="truncate">
-              <p class="text-sm font-semibold truncate ${item.checked ? 'line-through' : ''}">${item.name}</p>
-              <span class="text-xs text-ink-muted">${item.qty || 1} ${item.unit || 'unidades'}</span>
+              <p class="text-sm font-semibold truncate ${item.checked ? 'line-through' : ''}">${capFirst(item.name)}</p>
+              <span class="text-xs text-ink-muted">${item.qty || 1} ${capFirst(item.unit || 'Unidades')}</span>
             </div>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -1313,9 +1470,9 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
 
     window.addManualShoppingItem = async (e) => {
       e.preventDefault();
-      const name = document.getElementById('manual-shop-name').value.trim();
-      const qty = parseFloat(document.getElementById('manual-shop-qty').value) || 1;
-      const unit = document.getElementById('manual-shop-unit').value || 'unidades';
+      const name = capFirst(document.getElementById('manual-shop-name').value.trim());
+      const qty = document.getElementById('manual-shop-qty').value.trim() || '1';
+      const unit = capFirst(document.getElementById('manual-shop-unit').value || 'Unidades');
       const mem = getRememberedPrice(name);
       await addDoc(collection(db, 'shopping'), { name, qty, unit, price: mem.price, priceMode: mem.priceMode, checked: false });
       document.getElementById('manual-shop-name').value = '';
@@ -1345,10 +1502,10 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       }
     };
 
-    // MENÚ SEMANAL CON ACCESO DIRECTO SIEMPRE VISIBLE PARA AMBOS USUARIOS
+    // MENÚ SEMANAL REDISEÑADO (DESAYUNO DEL LUNES DESBLOQUEADO + SELECTOR CLARO Y SENCILLO)
     function normalizeSlotEntries(rawVal) {
       if (!rawVal) return [];
-      if (Array.isArray(rawVal)) return rawVal;
+      if (Array.isArray(rawVal)) return rawVal.filter(e => e && e.recipeId);
       if (typeof rawVal === 'string') return [{ recipeId: rawVal, for: 'both' }];
       if (rawVal.recipeId) return [{ recipeId: rawVal.recipeId, for: rawVal.for || 'both' }];
       return [];
@@ -1359,7 +1516,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       if (forEmail === people.myEmail) return people.myName;
       if (forEmail === people.partnerEmail) return people.partnerName;
       const safeKey = forEmail.replace(/\./g, '_');
-      return state.members?.[safeKey]?.name || forEmail.split('@')[0];
+      return capFirst(state.members?.[safeKey]?.name || forEmail.split('@')[0]);
     }
 
     window.renderPlanner = () => {
@@ -1380,30 +1537,36 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
                 const hasPartner = entries.some(e => e.for === people.partnerEmail);
                 const canAddMore = !hasBoth && !(hasMe && hasPartner);
 
+                let addBtnText = '+ Asignar';
+                let defaultTarget = 'both';
+                if (entries.length === 1 && hasMe) {
+                  addBtnText = `+ Añadir para ${people.partnerName}`;
+                  defaultTarget = people.partnerEmail;
+                } else if (entries.length === 1 && hasPartner) {
+                  addBtnText = `+ Añadir para ${people.myName}`;
+                  defaultTarget = people.myEmail;
+                }
+
                 return `
-                  <div class="bg-paper px-2.5 py-2 rounded-xl space-y-1.5">
-                    <div class="flex items-center justify-between gap-1">
-                      <span class="text-ink-muted font-medium inline-flex items-center gap-1.5">
+                  <div class="bg-paper px-3 py-2.5 rounded-xl space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-ink-muted font-semibold inline-flex items-center gap-1.5">
                         ${slot.icon}
                         ${slot.label}
                       </span>
                       ${canAddMore ? `
-                        <div class="flex items-center gap-1.5">
-                          ${entries.length === 0 ? `<button onclick="openSlotPicker('${day}','${slot.key}','both')" class="text-[11px] bg-terracotta-light text-terracotta font-semibold px-2 py-0.5 rounded-md">+ Ambos</button>` : ''}
-                          ${!hasMe ? `<button onclick="openSlotPicker('${day}','${slot.key}','${people.myEmail}')" class="text-[11px] bg-white border border-stone-200 text-ink font-semibold px-2 py-0.5 rounded-md">+ ${people.myName}</button>` : ''}
-                          ${!hasPartner ? `<button onclick="openSlotPicker('${day}','${slot.key}','${people.partnerEmail}')" class="text-[11px] bg-white border border-stone-200 text-ink font-semibold px-2 py-0.5 rounded-md">+ ${people.partnerName}</button>` : ''}
-                        </div>
+                        <button type="button" onclick="openSlotPicker('${day}','${slot.key}','${defaultTarget}')" class="text-xs bg-white border border-orange-200 text-terracotta font-semibold px-2.5 py-1 rounded-lg hover:bg-terracotta-light transition">${addBtnText}</button>
                       ` : ''}
                     </div>
                     ${entries.map((entry, idx) => {
                       const rec = state.recipes.find(r => r.id === entry.recipeId);
                       if (!rec) return '';
                       return `
-                        <div class="flex items-center justify-between gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-stone-200/70">
-                          <span class="font-semibold text-ink truncate cursor-pointer hover:underline" onclick="openRecipeDetail('${rec.id}')">${rec.title}</span>
+                        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-lg border border-stone-200/70">
+                          <span class="font-semibold text-ink truncate cursor-pointer hover:underline" onclick="openRecipeDetail('${rec.id}')">${capFirst(rec.title)}</span>
                           <div class="flex items-center gap-1.5 shrink-0">
                             <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${entry.for === 'both' ? 'bg-terracotta-light text-terracotta' : 'bg-sage-light text-sage'}">${formatAssigneeLabel(entry.for, people)}</span>
-                            <button onclick="removePlannerEntry('${day}','${slot.key}',${idx})" class="text-stone-400 hover:text-red-500">✕</button>
+                            <button type="button" onclick="removePlannerEntry('${day}','${slot.key}',${idx})" class="w-5 h-5 rounded-md text-stone-400 hover:text-red-600 flex items-center justify-center">✕</button>
                           </div>
                         </div>
                       `;
@@ -1429,26 +1592,29 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
 
       openModal(`
         <div class="flex items-center justify-between">
-          <h3 class="font-editorial text-xl font-semibold">${day} — ${MEAL_SLOTS.find(m=>m.key===mealKey)?.label || ''}</h3>
+          <h3 class="font-editorial text-xl font-semibold">${day} · ${MEAL_SLOTS.find(m=>m.key===mealKey)?.label || ''}</h3>
           <button onclick="closeModal()" class="text-xl text-ink-muted">✕</button>
         </div>
 
-        <div class="bg-sand/70 p-3 rounded-2xl space-y-2">
-          <span class="text-xs font-semibold text-ink block">¿Para quién es esta toma?</span>
-          <div class="grid grid-cols-3 gap-2" id="assignee-selector">
-            ${entries.length === 0 ? `<button type="button" onclick="selectPickerAssignee('both', this)" class="assignee-opt ${defaultAssignee==='both'?'bg-terracotta text-white':'bg-white border border-stone-200 text-ink'} text-xs font-semibold py-2 rounded-xl transition">Ambos</button>` : ''}
-            ${!hasMe ? `<button type="button" onclick="selectPickerAssignee('${people.myEmail}', this)" class="assignee-opt ${defaultAssignee===people.myEmail?'bg-terracotta text-white':'bg-white border border-stone-200 text-ink'} text-xs font-semibold py-2 rounded-xl transition">${people.myName}</button>` : ''}
-            ${!hasPartner ? `<button type="button" onclick="selectPickerAssignee('${people.partnerEmail}', this)" class="assignee-opt ${defaultAssignee===people.partnerEmail?'bg-terracotta text-white':'bg-white border border-stone-200 text-ink'} text-xs font-semibold py-2 rounded-xl transition">${people.partnerName}</button>` : ''}
+        <div class="bg-sand/70 p-3.5 rounded-2xl space-y-2">
+          <span class="text-xs font-bold text-ink block">1. Elige para quién es:</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" id="assignee-selector">
+            ${entries.length === 0 ? `<button type="button" onclick="selectPickerAssignee('both', this)" class="assignee-opt ${defaultAssignee==='both'?'bg-terracotta text-white shadow-xs':'bg-white border border-stone-200 text-ink'} text-xs font-semibold py-2.5 px-3 rounded-xl transition">Para ambos</button>` : ''}
+            ${!hasMe ? `<button type="button" onclick="selectPickerAssignee('${people.myEmail}', this)" class="assignee-opt ${defaultAssignee===people.myEmail?'bg-terracotta text-white shadow-xs':'bg-white border border-stone-200 text-ink'} text-xs font-semibold py-2.5 px-3 rounded-xl transition">Solo ${people.myName}</button>` : ''}
+            ${!hasPartner ? `<button type="button" onclick="selectPickerAssignee('${people.partnerEmail}', this)" class="assignee-opt ${defaultAssignee===people.partnerEmail?'bg-terracotta text-white shadow-xs':'bg-white border border-stone-200 text-ink'} text-xs font-semibold py-2.5 px-3 rounded-xl transition">Solo ${people.partnerName}</button>` : ''}
           </div>
         </div>
 
-        <div class="space-y-2 max-h-72 overflow-y-auto">
-          ${state.recipes.length ? state.recipes.map(r => `
-            <button onclick="addPlannerEntry('${day}','${mealKey}','${r.id}', window.pickerAssignee)" class="w-full text-left p-3 rounded-xl bg-white border border-stone-200 hover:border-terracotta flex justify-between items-center transition">
-              <span class="font-semibold text-sm">${r.title}</span>
-              <span class="text-xs text-ink-muted">${r.category || 'Varios'}</span>
-            </button>
-          `).join('') : `<p class="text-xs text-ink-muted text-center py-6">Aún no tenéis recetas guardadas.</p>`}
+        <div class="space-y-2">
+          <span class="text-xs font-bold text-ink block">2. Toca la receta para asignarla:</span>
+          <div class="space-y-2 max-h-64 overflow-y-auto">
+            ${state.recipes.length ? state.recipes.map(r => `
+              <button type="button" onclick="addPlannerEntry('${day}','${mealKey}','${r.id}', window.pickerAssignee)" class="w-full text-left p-3 rounded-xl bg-white border border-stone-200 hover:border-terracotta flex justify-between items-center transition">
+                <span class="font-semibold text-sm">${capFirst(r.title)}</span>
+                <span class="text-xs text-ink-muted">${r.category || 'Varios'}</span>
+              </button>
+            `).join('') : `<p class="text-xs text-ink-muted text-center py-6">Aún no tenéis recetas guardadas.</p>`}
+          </div>
         </div>
       `);
     };
@@ -1456,9 +1622,9 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
     window.selectPickerAssignee = (val, btn) => {
       window.pickerAssignee = val;
       document.querySelectorAll('.assignee-opt').forEach(b => {
-        b.className = 'assignee-opt bg-white border border-stone-200 text-ink text-xs font-semibold py-2 rounded-xl transition';
+        b.className = 'assignee-opt bg-white border border-stone-200 text-ink text-xs font-semibold py-2.5 px-3 rounded-xl transition';
       });
-      btn.className = 'assignee-opt bg-terracotta text-white text-xs font-semibold py-2 rounded-xl transition';
+      btn.className = 'assignee-opt bg-terracotta text-white shadow-xs text-xs font-semibold py-2.5 px-3 rounded-xl transition';
     };
 
     window.addPlannerEntry = async (day, mealKey, recipeId, assignedFor) => {
@@ -1493,7 +1659,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       showToast('Menú semanal reiniciado');
     };
 
-    // COMPRA SEMANAL CON EDICIÓN DE CANTIDAD Y DESPLEGABLE DE UNIDADES
+    // COMPRA SEMANAL CON "UNIDADES" POR DEFECTO Y EDICIÓN DE CANTIDAD Y TIPO DE UNIDAD
     window.weeklyDraftList = [];
     window.openWeeklyShopModal = () => {
       const entries = [];
@@ -1509,16 +1675,17 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
         if (!r) return;
         const peopleFactor = entry.for === 'both' ? 1 : 0.5;
         (r.ingredients || []).forEach(ing => {
-          const unit = ing.unit || 'unidades';
-          const key = `${ing.name.toLowerCase().trim()}__${unit.toLowerCase()}`;
-          if (!grouped[key]) grouped[key] = { name: ing.name, qty: 0, unit };
-          grouped[key].qty += (parseFloat(ing.qty) || 1) * peopleFactor;
+          const norm = normalizeShoppingUnitAndQty(ing.qty, ing.unit, peopleFactor);
+          const key = `${ing.name.toLowerCase().trim()}__${norm.unit.toLowerCase()}`;
+          if (!grouped[key]) grouped[key] = { name: capFirst(ing.name), numQty: 0, unit: norm.unit };
+          grouped[key].numQty += (parseQty(norm.qty) || 1);
         });
       });
 
       window.weeklyDraftList = Object.values(grouped).map(item => ({
-        ...item,
-        qty: Math.round(item.qty * 10) / 10
+        name: item.name,
+        qty: formatQty(item.numQty, 1) || '1',
+        unit: item.unit
       }));
 
       if (!window.weeklyDraftList.length) return showToast('Añade primero recetas al menú semanal');
@@ -1528,16 +1695,20 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
           <h3 class="font-editorial text-xl font-semibold">Compra de toda la semana</h3>
           <button onclick="closeModal()" class="text-xl text-ink-muted">✕</button>
         </div>
-        <p class="text-xs text-ink-muted">Ajusta cantidades, unidades o desmarca lo que ya tengas:</p>
+        <p class="text-xs text-ink-muted">De base en Unidades (puedes cambiar cantidad o medida antes de enviar):</p>
         <div class="space-y-2 max-h-72 overflow-y-auto">
           ${window.weeklyDraftList.map((item, idx) => `
-            <div class="flex items-center justify-between gap-1.5 p-2.5 rounded-xl bg-white border border-stone-200 text-xs">
-              <input type="checkbox" checked data-widx="${idx}" class="week-pick accent-sage w-4 h-4 shrink-0" />
-              <span class="font-semibold text-ink flex-1 truncate">${item.name}</span>
-              <input type="number" step="any" value="${item.qty}" onchange="window.weeklyDraftList[${idx}].qty = parseFloat(this.value) || 0" class="w-16 bg-paper border border-stone-200 rounded-lg px-2 py-1 text-right font-semibold" />
-              <select onchange="handleUnitSelectChange(this); window.weeklyDraftList[${idx}].unit = this.value" class="w-24 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 unit-select">
-                ${buildUnitOptionsHTML(item.unit)}
-              </select>
+            <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-1.5 text-xs">
+              <label class="flex items-center gap-2 font-semibold text-ink">
+                <input type="checkbox" checked data-widx="${idx}" class="week-pick accent-sage w-4 h-4 shrink-0" />
+                <span class="truncate">${item.name}</span>
+              </label>
+              <div class="flex items-center gap-1.5 pl-6">
+                <input type="text" value="${item.qty}" onchange="window.weeklyDraftList[${idx}].qty = this.value.trim() || '1'" class="w-16 bg-paper border border-stone-200 rounded-lg px-2 py-1 text-center font-semibold" />
+                <select onchange="handleUnitSelectChange(this); window.weeklyDraftList[${idx}].unit = this.value" class="flex-1 bg-paper border border-stone-200 rounded-lg px-2 py-1 unit-select">
+                  ${buildUnitOptionsHTML(item.unit)}
+                </select>
+              </div>
             </div>
           `).join('')}
         </div>
@@ -1551,9 +1722,9 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
         const item = window.weeklyDraftList[idx];
         const mem = getRememberedPrice(item.name);
         await addDoc(collection(db, 'shopping'), {
-          name: item.name,
-          qty: item.qty || 1,
-          unit: item.unit || 'unidades',
+          name: capFirst(item.name),
+          qty: item.qty || '1',
+          unit: capFirst(item.unit || 'Unidades'),
           price: mem.price,
           priceMode: mem.priceMode,
           checked: false
@@ -1561,7 +1732,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       }
       closeModal();
       switchTab('shopping');
-      showToast('Ingredientes semanales enviados a la lista');
+      showToast('Productos semanales enviados a la lista');
     };
 
     // TEMPORIZADORES Y WAKE LOCK
@@ -1615,7 +1786,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
     };
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=8').then((reg) => reg.update()).catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=9').then((reg) => reg.update()).catch(() => {});
     }
   </script>
 </body>
