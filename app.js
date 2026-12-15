@@ -21,6 +21,7 @@ provider.setCustomParameters({ prompt: 'select_account' });
 
 window.LUMBRE_GEMINI_KEY = "";
 let isSavingRecipe = false;
+let recipesLoadedOnce = false;
 
 const DEFAULT_UNITS = ['Unidades', 'g', 'Cuchara', 'Cucharita', 'Vaso', 'Taza'];
 const DEFAULT_CATEGORIES = ['Entrantes', 'Comidas', 'Cenas', 'Postres', 'Varios'];
@@ -454,6 +455,7 @@ function initRealtimeListeners() {
   });
 
   onSnapshot(query(collection(db, 'recipes'), orderBy('createdAt', 'desc')), (snap) => {
+    recipesLoadedOnce = true;
     state.recipes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderRecipes();
     if (state.activeRecipeId) renderRecipeDetail(state.activeRecipeId);
@@ -1439,6 +1441,13 @@ window.deleteEssentialItem = async (idx) => {
   await setDoc(doc(db, 'shared', 'essentials'), { items: next });
 };
 
+window.clearEssentials = async () => {
+  if (!state.essentials.length) return;
+  if (!confirm('¿Vaciar todos los productos guardados en Hogar?')) return;
+  await setDoc(doc(db, 'shared', 'essentials'), { items: [] });
+  showToast('Catálogo de Hogar limpiado');
+};
+
 window.essentialsDraftList = [];
 window.openEssentialsShopModal = () => {
   if (!state.essentials.length) return showToast('Añade primero productos en Hogar');
@@ -1680,7 +1689,7 @@ function normalizeSlotEntries(rawVal) {
   else if (typeof rawVal === 'string') rawList = [{ recipeId: rawVal, for: 'both' }];
   else if (rawVal && rawVal.recipeId) rawList = [{ recipeId: rawVal.recipeId, for: rawVal.for || 'both' }];
 
-  if (state.recipes && state.recipes.length > 0) {
+  if (recipesLoadedOnce) {
     return rawList.filter(e => e && e.recipeId && state.recipes.some(r => r.id === e.recipeId));
   }
   return rawList.filter(e => e && e.recipeId);
@@ -1723,14 +1732,14 @@ window.renderPlanner = () => {
             }
 
             return `
-              <div class="bg-paper px-3 py-2.5 rounded-xl space-y-2">
-                <div class="flex items-center justify-between">
+              <div class="bg-paper px-3 py-2.5 rounded-xl space-y-2 relative">
+                <div class="flex items-center justify-between gap-2">
                   <span class="text-ink-muted font-semibold inline-flex items-center gap-1.5">
                     ${slot.icon}
                     ${slot.label}
                   </span>
                   ${canAddMore ? `
-                    <button type="button" onclick="openSlotPicker('${day}','${slot.key}','${defaultTarget}')" class="text-xs bg-white border border-orange-200 text-terracotta font-semibold px-2.5 py-1 rounded-lg hover:bg-terracotta-light transition">${addBtnText}</button>
+                    <button type="button" onclick="openSlotPicker('${day}','${slot.key}','${defaultTarget}')" class="relative z-10 text-xs bg-white border border-orange-200 text-terracotta font-semibold px-2.5 py-1 rounded-lg hover:bg-terracotta-light active:scale-95 transition">${addBtnText}</button>
                   ` : ''}
                 </div>
                 ${entries.map((entry, idx) => {
@@ -1951,5 +1960,5 @@ window.exportBackupJSON = () => {
 };
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=14').then((reg) => reg.update()).catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=15').then((reg) => reg.update()).catch(() => {});
 }
