@@ -241,9 +241,8 @@
         <div id="shopping-list-container" class="space-y-3"></div>
       </section>
 
-      <!-- VISTA 5: AJUSTES (GESTIÓN DE CATEGORÍAS, ETIQUETAS Y COPIA DE SEGURIDAD) -->
+      <!-- VISTA 5: AJUSTES -->
       <section id="view-settings" class="hidden space-y-4">
-        <!-- GESTIÓN DE CATEGORÍAS -->
         <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
           <div>
             <h3 class="font-editorial text-lg font-semibold">Categorías de recetas</h3>
@@ -256,11 +255,10 @@
           <div id="settings-cats-list" class="flex flex-wrap gap-2 pt-1"></div>
         </div>
 
-        <!-- GESTIÓN DE ETIQUETAS -->
         <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
           <div>
             <h3 class="font-editorial text-lg font-semibold">Etiquetas de filtrado</h3>
-            <p class="text-xs text-ink-muted">Añade o quita etiquetas para clasificar vuestros platos.</p>
+            <p class="text-xs text-ink-muted">Si eliminas una etiqueta desde aquí, se quitará también de todas las recetas guardadas.</p>
           </div>
           <div class="flex gap-2">
             <input id="settings-new-tag" type="text" autocapitalize="sentences" placeholder="Nueva etiqueta (ej: Vegetariana, Horno)..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
@@ -269,7 +267,6 @@
           <div id="settings-tags-list" class="flex flex-wrap gap-2 pt-1"></div>
         </div>
 
-        <!-- COPIA DE SEGURIDAD -->
         <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-terracotta-light text-terracotta flex items-center justify-center shrink-0">
@@ -353,8 +350,10 @@
       shopping: [],
       priceMemory: {},
       customUnits: [],
-      categories: null,
-      tags: null,
+      customCategories: [],
+      hiddenCategories: [],
+      customTags: [],
+      hiddenTags: [],
       planner: { days: {} },
       category: 'Todas',
       tag: 'Todas',
@@ -372,7 +371,7 @@
       { key: 'dinner', label: 'Cena', icon: `<svg class="w-3.5 h-3.5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>` }
     ];
 
-    // HELPERS DE MAYÚSCULA INICIAL, FRACCIONES Y TIEMPO (xxh xxm)
+    // HELPERS DE MAYÚSCULA INICIAL, FRACCIONES Y TIEMPO (xxh xxm, MÁX 59m)
     window.capFirst = (str) => {
       if (str === null || str === undefined) return '';
       const s = String(str).trim();
@@ -386,6 +385,22 @@
       const h = Math.floor(m / 60);
       const rem = m % 60;
       return `${String(h).padStart(2, '0')}h ${String(rem).padStart(2, '0')}m`;
+    };
+
+    window.normalizeTimeInputs = () => {
+      const hEl = document.getElementById('f-hours');
+      const mEl = document.getElementById('f-mins');
+      if (!hEl || !mEl) return;
+      let h = Math.max(0, parseInt(hEl.value, 10) || 0);
+      let m = Math.max(0, parseInt(mEl.value, 10) || 0);
+      if (m > 59) {
+        h += Math.floor(m / 60);
+        m = m % 60;
+        showToast('Los minutos se han ajustado a horas (máx. 59m)');
+      }
+      if (h > 24) h = 24;
+      hEl.value = String(h).padStart(2, '0');
+      mEl.value = String(m).padStart(2, '0');
     };
 
     window.parseQty = (val) => {
@@ -439,14 +454,18 @@
       return [...new Set(merged)];
     };
 
+    // SIEMPRE INCLUYE LAS CATEGORÍAS Y ETIQUETAS PREDEFINIDAS + LAS CREADAS POR EL USUARIO (EXCEPTO LAS BORRADAS EN AJUSTES)
     window.getAllCategories = () => {
-      const base = Array.isArray(state.categories) && state.categories.length ? state.categories : DEFAULT_CATEGORIES;
-      return [...new Set(base.map(capFirst))];
+      const hidden = new Set((state.hiddenCategories || []).map(c => c.toLowerCase()));
+      const merged = [...DEFAULT_CATEGORIES, ...(state.customCategories || []).map(capFirst)];
+      const unique = [...new Set(merged)].filter(c => !hidden.has(c.toLowerCase()));
+      return unique.length ? unique : ['Varios'];
     };
 
     window.getAllTags = () => {
-      const base = Array.isArray(state.tags) && state.tags.length ? state.tags : DEFAULT_TAGS;
-      return [...new Set(base.map(capFirst))];
+      const hidden = new Set((state.hiddenTags || []).map(t => t.toLowerCase()));
+      const merged = [...DEFAULT_TAGS, ...(state.customTags || []).map(capFirst)];
+      return [...new Set(merged)].filter(t => !hidden.has(t.toLowerCase()));
     };
 
     function populateFilterDropdowns() {
@@ -468,7 +487,7 @@
       }
     }
 
-    // RENDER GESTIÓN DE CATEGORÍAS Y ETIQUETAS EN AJUSTES
+    // GESTIÓN DE CATEGORÍAS Y ETIQUETAS EN AJUSTES (BORRADO EN CASCADA DE ETIQUETAS EN TODAS LAS RECETAS)
     window.renderSettingsLists = () => {
       const catsEl = document.getElementById('settings-cats-list');
       if (catsEl) {
@@ -496,18 +515,28 @@
       const inp = document.getElementById('settings-new-cat');
       const clean = capFirst((inp?.value || '').trim());
       if (!clean) return;
-      const next = [...new Set([...getAllCategories(), clean])];
-      state.categories = next;
-      await setDoc(doc(db, 'shared', 'categories'), { list: next });
+      state.customCategories = [...new Set([...(state.customCategories || []), clean])];
+      state.hiddenCategories = (state.hiddenCategories || []).filter(c => c.toLowerCase() !== clean.toLowerCase());
+      await setDoc(doc(db, 'shared', 'categories'), {
+        custom: state.customCategories,
+        hidden: state.hiddenCategories
+      });
       inp.value = '';
       showToast(`Categoría "${clean}" añadida`);
     };
 
     window.removeSettingCategory = async (catName) => {
-      const next = getAllCategories().filter(c => c.toLowerCase() !== catName.toLowerCase());
-      if (!next.length) return;
-      state.categories = next;
-      await setDoc(doc(db, 'shared', 'categories'), { list: next });
+      const cats = getAllCategories();
+      if (cats.length <= 1) return;
+      const lower = catName.toLowerCase();
+      state.customCategories = (state.customCategories || []).filter(c => c.toLowerCase() !== lower);
+      if (DEFAULT_CATEGORIES.some(c => c.toLowerCase() === lower)) {
+        state.hiddenCategories = [...new Set([...(state.hiddenCategories || []), clean = capFirst(catName)])];
+      }
+      await setDoc(doc(db, 'shared', 'categories'), {
+        custom: state.customCategories,
+        hidden: state.hiddenCategories
+      });
       showToast(`Categoría "${catName}" eliminada`);
     };
 
@@ -515,18 +544,39 @@
       const inp = document.getElementById('settings-new-tag');
       const clean = capFirst((inp?.value || '').trim());
       if (!clean) return;
-      const next = [...new Set([...getAllTags(), clean])];
-      state.tags = next;
-      await setDoc(doc(db, 'shared', 'tags'), { list: next });
+      state.customTags = [...new Set([...(state.customTags || []), clean])];
+      state.hiddenTags = (state.hiddenTags || []).filter(t => t.toLowerCase() !== clean.toLowerCase());
+      await setDoc(doc(db, 'shared', 'tags'), {
+        custom: state.customTags,
+        hidden: state.hiddenTags
+      });
       inp.value = '';
       showToast(`Etiqueta "${clean}" añadida`);
     };
 
     window.removeSettingTag = async (tagName) => {
-      const next = getAllTags().filter(t => t.toLowerCase() !== tagName.toLowerCase());
-      state.tags = next;
-      await setDoc(doc(db, 'shared', 'tags'), { list: next });
-      showToast(`Etiqueta "${tagName}" eliminada`);
+      if (!confirm(`¿Eliminar la etiqueta "${tagName}"? Se quitará también de todas las recetas que la tengan.`)) return;
+      const lower = tagName.toLowerCase();
+      state.customTags = (state.customTags || []).filter(t => t.toLowerCase() !== lower);
+      if (DEFAULT_TAGS.some(t => t.toLowerCase() === lower)) {
+        state.hiddenTags = [...new Set([...(state.hiddenTags || []), capFirst(tagName)])];
+      }
+      await setDoc(doc(db, 'shared', 'tags'), {
+        custom: state.customTags,
+        hidden: state.hiddenTags
+      });
+
+      // Borrar esta etiqueta de TODAS las recetas que la tuvieran asignada
+      for (const rec of state.recipes) {
+        if ((rec.tags || []).some(t => t.toLowerCase() === lower)) {
+          const nextRecTags = (rec.tags || []).filter(t => t.toLowerCase() !== lower);
+          await updateDoc(doc(db, 'recipes', rec.id), { tags: nextRecTags }).catch(() => {});
+        }
+      }
+      if (state.tag.toLowerCase() === lower) {
+        state.tag = 'Todas';
+      }
+      showToast(`Etiqueta "${tagName}" eliminada de todo el recetario`);
     };
 
     window.buildUnitOptionsHTML = (selectedUnit, includeNew = true) => {
@@ -689,16 +739,31 @@
       });
 
       onSnapshot(doc(db, 'shared', 'categories'), (snap) => {
-        if (snap.exists() && Array.isArray(snap.data().list)) {
-          state.categories = snap.data().list;
+        if (snap.exists()) {
+          const d = snap.data();
+          if (Array.isArray(d.custom)) {
+            state.customCategories = d.custom;
+            state.hiddenCategories = d.hidden || [];
+          } else if (Array.isArray(d.list)) {
+            state.customCategories = d.list;
+            state.hiddenCategories = [];
+          }
           populateFilterDropdowns();
           renderSettingsLists();
         }
       });
 
       onSnapshot(doc(db, 'shared', 'tags'), (snap) => {
-        if (snap.exists() && Array.isArray(snap.data().list)) {
-          state.tags = snap.data().list;
+        if (snap.exists()) {
+          const d = snap.data();
+          if (Array.isArray(d.custom)) {
+            state.customTags = d.custom;
+            state.hiddenTags = d.hidden || [];
+          } else if (Array.isArray(d.list)) {
+            // Compatibilidad con la versión anterior donde solo se guardaron las nuevas en d.list
+            state.customTags = d.list;
+            state.hiddenTags = [];
+          }
           populateFilterDropdowns();
           renderSettingsLists();
         }
@@ -764,7 +829,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // RENDER CATÁLOGO (CON ENCUADRE PERSONALIZADO Y TIEMPO FORMATO xxh xxm)
+    // RENDER CATÁLOGO
     window.renderRecipes = () => {
       const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
       const sort = document.getElementById('sort-select').value;
@@ -831,7 +896,7 @@
       }).join('');
     };
 
-    // DETALLE DE RECETA (SIN PANTALLA FIJA, TIEMPO xxh xxm, PDF CON FOTO ARRIBA DERECHA)
+    // DETALLE DE RECETA
     window.openRecipeDetail = (id) => {
       state.activeRecipeId = id;
       state.detailTab = 'recipe';
@@ -994,7 +1059,7 @@
       `;
     };
 
-    // EDITOR DE ENCUADRE VISUAL PARA CUALQUIER FOTO (PORTADA O PASO)
+    // EDITOR DE ENCUADRE VISUAL PARA CUALQUIER FOTO
     window.openPhotoCropper = (imgDataUrl, currentPosY, onSaveCallback) => {
       let tempPosY = currentPosY ?? 50;
       const overlay = document.createElement('div');
@@ -1224,9 +1289,12 @@
       const raw = (input?.value || '').trim();
       if (!raw) return;
       const clean = capFirst(raw);
-      const next = [...new Set([...getAllTags(), clean])];
-      state.tags = next;
-      await setDoc(doc(db, 'shared', 'tags'), { list: next }).catch(() => {});
+      state.customTags = [...new Set([...(state.customTags || []), clean])];
+      state.hiddenTags = (state.hiddenTags || []).filter(t => t.toLowerCase() !== clean.toLowerCase());
+      await setDoc(doc(db, 'shared', 'tags'), {
+        custom: state.customTags,
+        hidden: state.hiddenTags
+      }).catch(() => {});
       populateFilterDropdowns();
       renderSettingsLists();
 
@@ -1276,9 +1344,9 @@
             <div>
               <label class="text-xs font-semibold block mb-1">Tiempo (hh : mm)</label>
               <div class="flex items-center gap-1 bg-white border border-stone-200 rounded-xl px-2 py-1.5">
-                <input id="f-hours" type="number" min="0" max="24" value="${String(initHours).padStart(2, '0')}" class="w-9 text-center text-xs font-semibold focus:outline-none" />
+                <input id="f-hours" type="number" min="0" max="24" onchange="normalizeTimeInputs()" value="${String(initHours).padStart(2, '0')}" class="w-9 text-center text-xs font-semibold focus:outline-none" />
                 <span class="text-[11px] font-bold text-ink-soft">h</span>
-                <input id="f-mins" type="number" min="0" max="59" value="${String(initMins).padStart(2, '0')}" class="w-9 text-center text-xs font-semibold focus:outline-none" />
+                <input id="f-mins" type="number" min="0" max="59" onchange="normalizeTimeInputs()" value="${String(initMins).padStart(2, '0')}" class="w-9 text-center text-xs font-semibold focus:outline-none" />
                 <span class="text-[11px] font-bold text-ink-soft">m</span>
               </div>
             </div>
@@ -1288,7 +1356,7 @@
             </div>
           </div>
 
-          <!-- DESPLEGABLE DE ETIQUETAS CON CASILLAS + CREAR NUEVA -->
+          <!-- DESPLEGABLE DE ETIQUETAS CON CASILLAS (PREDEFINIDAS + CREADAS) -->
           <div class="relative">
             <label class="text-xs font-semibold block mb-1">Etiquetas</label>
             <button type="button" id="f-tags-btn" onclick="document.getElementById('f-tags-dropdown').classList.toggle('hidden')" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs text-left flex items-center justify-between">
@@ -1311,7 +1379,7 @@
             </div>
           </div>
 
-          <!-- FOTO PRINCIPAL CON VISTA PREVIA Y AJUSTE DE ENCUADRE -->
+          <!-- FOTO PRINCIPAL -->
           <div>
             <label class="text-xs font-semibold block mb-1">Foto principal</label>
             <div id="f-cover-wrap" class="${r?.coverImage ? '' : 'hidden'} mb-2 space-y-1.5">
@@ -1363,6 +1431,8 @@
 
     window.saveRecipeForm = async (e, editId) => {
       e.preventDefault();
+      normalizeTimeInputs();
+
       let coverImage = document.getElementById('f-cover-data').value;
       const coverPosY = parseInt(document.getElementById('f-cover-pos').value, 10) || 50;
       const coverFile = document.getElementById('f-cover-file').files[0];
@@ -1390,8 +1460,8 @@
 
       const tags = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => capFirst(cb.value));
       const sourceUrl = (document.getElementById('f-source-url')?.value || '').trim();
-      const hVal = parseInt(document.getElementById('f-hours').value, 10) || 0;
-      const mVal = parseInt(document.getElementById('f-mins').value, 10) || 0;
+      const hVal = Math.max(0, parseInt(document.getElementById('f-hours').value, 10) || 0);
+      const mVal = Math.min(59, Math.max(0, parseInt(document.getElementById('f-mins').value, 10) || 0));
       const prepTime = (hVal * 60 + mVal) || 20;
 
       const payload = {
@@ -1642,7 +1712,6 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       return state.priceMemory?.[key] || { price: 0, priceMode: 'ud' };
     }
 
-    // SELECCIÓN PREVIA AL ENVIAR UNA RECETA A LA COMPRA
     window.singleShopDraft = [];
     window.openSendToShopModal = (recipeId) => {
       const r = state.recipes.find(x => x.id === recipeId);
@@ -2068,7 +2137,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
     };
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=11').then((reg) => reg.update()).catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=12').then((reg) => reg.update()).catch(() => {});
     }
   </script>
 </body>
