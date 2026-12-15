@@ -196,7 +196,7 @@
             <button onclick="clearWeekPlan()" class="px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-ink-muted hover:bg-sand">Limpiar</button>
             <button onclick="openWeeklyShopModal()" class="px-4 py-2 rounded-xl bg-sage text-white text-xs sm:text-sm font-semibold shadow-sm hover:opacity-95 flex items-center gap-1.5">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
-              Comprar semana
+              Añadir a la lista
             </button>
           </div>
         </div>
@@ -211,10 +211,13 @@
             <h2 class="font-editorial text-2xl font-semibold">Básicos del hogar</h2>
             <p class="text-xs text-ink-muted">Guarda aquí productos recurrentes (papel higiénico, jabones, limpieza...) y selecciona qué añadir a la compra.</p>
           </div>
-          <button onclick="openEssentialsShopModal()" class="px-4 py-2.5 rounded-xl bg-sage text-white text-xs sm:text-sm font-semibold shadow-sm hover:opacity-95 flex items-center justify-center gap-1.5 shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
-            Incluir en compra
-          </button>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="clearEssentials()" class="px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-ink-muted hover:bg-sand">Limpiar</button>
+            <button onclick="openEssentialsShopModal()" class="px-4 py-2 rounded-xl bg-sage text-white text-xs sm:text-sm font-semibold shadow-sm hover:opacity-95 flex items-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
+              Añadir a la lista
+            </button>
+          </div>
         </div>
 
         <form onsubmit="addEssentialItem(event)" class="bg-white p-4 rounded-2xl border border-stone-200/80 space-y-2.5">
@@ -347,6 +350,6 @@
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-ink text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 hidden"></div>
 
   <!-- LÓGICA DE LA APLICACIÓN EN ARCHIVO INDEPENDIENTE -->
-  <script type="module" src="./app.js?v=14"></script>
+  <script type="module" src="./app.js?v=15"></script>
 </body>
 </html>
