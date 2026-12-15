@@ -33,16 +33,17 @@
     }
   </script>
   <style>
-    body { background-color: #FAF7F2; color: #231C18; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: #FAF7F2; color: #231C18; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
     .font-editorial { font-family: 'Fraunces', Georgia, serif; }
     .lumbre-gradient { background: linear-gradient(135deg, #C2410C 0%, #EA580C 55%, #F59E0B 100%); }
     @media print {
       .no-print { display: none !important; }
-      body { background: #FFF !important; color: #000 !important; }
+      body { background: #FFF !important; color: #000 !important; padding: 0 !important; }
       .print-clean { box-shadow: none !important; border: none !important; padding: 0 !important; }
-      .print-cover-img { max-height: 150px !important; width: auto !important; border-radius: 12px !important; break-inside: avoid; }
-      .print-step-img { max-height: 105px !important; width: auto !important; border-radius: 8px !important; break-inside: avoid; }
-      .print-step-card { break-inside: avoid; page-break-inside: avoid; padding: 8px !important; }
+      .print-card { border: none !important; box-shadow: none !important; }
+      .print-cover-wrap { display: flex !important; justify-content: center !important; padding-top: 8px !important; }
+      .print-cover-img { max-height: 155px !important; width: auto !important; max-width: 100% !important; object-fit: cover !important; object-position: center !important; border-radius: 14px !important; break-inside: avoid; }
+      .print-step-card { break-inside: avoid; page-break-inside: avoid; padding: 8px 10px !important; margin-bottom: 6px !important; }
     }
   </style>
 </head>
@@ -151,7 +152,7 @@
         <div class="grid grid-cols-3 gap-2">
           <div>
             <label class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Categoría</label>
-            <select id="category-select" onchange="state.category=this.value;renderRecipes()" class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta">
+            <select id="category-select" onchange="state.category=this.value;renderRecipes()" class="w-full bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta">
               <option value="Todas">Todas</option>
               <option value="Entrantes">Entrantes</option>
               <option value="Comidas">Comidas</option>
@@ -162,11 +163,11 @@
           </div>
           <div>
             <label class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Etiqueta</label>
-            <select id="tag-select" onchange="state.tag=this.value;renderRecipes()" class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta"></select>
+            <select id="tag-select" onchange="state.tag=this.value;renderRecipes()" class="w-full bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta"></select>
           </div>
           <div>
             <label class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Orden</label>
-            <select id="sort-select" onchange="renderRecipes()" class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta">
+            <select id="sort-select" onchange="renderRecipes()" class="w-full bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta">
               <option value="recent">Más recientes</option>
               <option value="az">A – Z</option>
               <option value="za">Z – A</option>
@@ -208,7 +209,7 @@
         <div id="planner-days" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </section>
 
-      <!-- VISTA 4: LISTA DE LA COMPRA -->
+      <!-- VISTA 4: LISTA DE LA COMPRA (100 % RESPONSIVE SIN SCROLL HORIZONTAL) -->
       <section id="view-shopping" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-2xl border border-stone-200/80 space-y-3">
           <div class="flex items-center justify-between">
@@ -216,28 +217,30 @@
             <button onclick="clearCheckedShopping()" class="text-xs font-semibold text-terracotta hover:underline">Borrar tachados</button>
           </div>
           <div class="grid grid-cols-3 gap-2 pt-1">
-            <div class="bg-paper p-2.5 rounded-xl border border-stone-200/60">
-              <span class="text-[11px] text-ink-muted block">Total estimado</span>
-              <span id="shop-total" class="font-editorial text-lg font-bold text-ink">0,00 €</span>
+            <div class="bg-paper p-2.5 rounded-xl border border-stone-200/60 min-w-0">
+              <span class="text-[11px] text-ink-muted block truncate">Total estimado</span>
+              <span id="shop-total" class="font-editorial text-base sm:text-lg font-bold text-ink">0,00 €</span>
             </div>
-            <div class="bg-sage-light p-2.5 rounded-xl">
-              <span class="text-[11px] text-sage block">En el carro</span>
-              <span id="shop-in-cart" class="font-editorial text-lg font-bold text-sage">0,00 €</span>
+            <div class="bg-sage-light p-2.5 rounded-xl min-w-0">
+              <span class="text-[11px] text-sage block truncate">En el carro</span>
+              <span id="shop-in-cart" class="font-editorial text-base sm:text-lg font-bold text-sage">0,00 €</span>
             </div>
-            <div class="bg-terracotta-light p-2.5 rounded-xl">
-              <span class="text-[11px] text-terracotta block">Por gastar</span>
-              <span id="shop-remaining" class="font-editorial text-lg font-bold text-terracotta">0,00 €</span>
+            <div class="bg-terracotta-light p-2.5 rounded-xl min-w-0">
+              <span class="text-[11px] text-terracotta block truncate">Por gastar</span>
+              <span id="shop-remaining" class="font-editorial text-base sm:text-lg font-bold text-terracotta">0,00 €</span>
             </div>
           </div>
 
-          <!-- AÑADIR OTROS PRODUCTOS SUELTOS -->
-          <form onsubmit="addManualShoppingItem(event)" class="bg-paper p-2.5 rounded-2xl border border-stone-200/80 space-y-2">
-            <span class="text-[11px] font-semibold text-ink-muted block">Añadir producto suelto (fuera de recetas)</span>
-            <div class="flex gap-1.5">
-              <input id="manual-shop-name" type="text" autocapitalize="sentences" required placeholder="Ej: Leche, Pan, Servilletas..." class="flex-1 bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
-              <input id="manual-shop-qty" type="text" placeholder="1 o 1/2" class="w-16 bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs text-center focus:outline-none" />
-              <select id="manual-shop-unit" onchange="handleUnitSelectChange(this)" class="w-24 bg-white border border-stone-200 rounded-xl px-1.5 py-2 text-xs font-semibold unit-select"></select>
-              <button type="submit" class="bg-ink text-white px-3.5 py-2 rounded-xl text-sm font-semibold shrink-0">+</button>
+          <!-- AÑADIR PRODUCTO SUELTO EN 2 LÍNEAS RESPONSIVE -->
+          <form onsubmit="addManualShoppingItem(event)" class="bg-paper p-3 rounded-2xl border border-stone-200/80 space-y-2">
+            <span class="text-[11px] font-semibold text-ink-muted block">Añadir producto suelto</span>
+            <div class="flex gap-1.5 min-w-0">
+              <input id="manual-shop-name" type="text" autocapitalize="sentences" required placeholder="Ej: Leche, Pan, Servilletas..." class="min-w-0 flex-1 bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
+              <button type="submit" class="bg-ink text-white px-4 py-2 rounded-xl text-xs font-semibold shrink-0">+ Añadir</button>
+            </div>
+            <div class="flex gap-1.5 min-w-0">
+              <input id="manual-shop-qty" type="text" placeholder="Cant. (1)" class="w-20 bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs text-center font-semibold focus:outline-none shrink-0" />
+              <select id="manual-shop-unit" onchange="handleUnitSelectChange(this)" class="min-w-0 flex-1 bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold unit-select"></select>
             </div>
           </form>
         </div>
@@ -348,7 +351,7 @@
       { key: 'dinner', label: 'Cena', icon: `<svg class="w-3.5 h-3.5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>` }
     ];
 
-    // HELPERS DE MAYÚSCULA INICIAL Y FRACCIONES (1/2, 3/4, 1 1/2)
+    // HELPERS DE MAYÚSCULA INICIAL Y FRACCIONES
     window.capFirst = (str) => {
       if (str === null || str === undefined) return '';
       const s = String(str).trim();
@@ -362,13 +365,11 @@
       if (typeof val === 'number') return isNaN(val) ? null : val;
       const s = String(val).trim().replace(',', '.');
       if (!s) return null;
-      // Fracción mixta ej: "1 1/2"
       const mixed = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
       if (mixed) {
         const denom = parseFloat(mixed[3]);
         return denom ? parseFloat(mixed[1]) + parseFloat(mixed[2]) / denom : null;
       }
-      // Fracción simple ej: "1/2"
       const frac = s.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
       if (frac) {
         const denom = parseFloat(frac[2]);
@@ -405,7 +406,6 @@
       el.style.height = (el.scrollHeight + 2) + 'px';
     };
 
-    // UNIDADES Y ETIQUETAS AMPLIABLES CON MAYÚSCULA INICIAL
     window.getAllUnits = () => {
       const merged = [...DEFAULT_UNITS, ...(state.customUnits || []).map(capFirst)];
       return [...new Set(merged)];
@@ -425,7 +425,7 @@
       }
       const shopUnit = document.getElementById('manual-shop-unit');
       if (shopUnit) {
-        shopUnit.innerHTML = buildUnitOptionsHTML(shopUnit.value || 'Unidades', false);
+        shopUnit.innerHTML = buildUnitOptionsHTML(shopUnit.value || 'Unidades', true);
       }
     }
 
@@ -451,7 +451,7 @@
         await setDoc(doc(db, 'shared', 'units'), { list: nextCustom }, { merge: true }).catch(() => {});
         document.querySelectorAll('.unit-select').forEach(sel => {
           const prev = sel === selectEl ? clean : sel.value;
-          sel.innerHTML = buildUnitOptionsHTML(prev, sel.id !== 'manual-shop-unit');
+          sel.innerHTML = buildUnitOptionsHTML(prev, true);
         });
       } else {
         selectEl.value = 'Unidades';
@@ -653,7 +653,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    // RENDER CATÁLOGO
+    // RENDER CATÁLOGO (CON ENCUADRE CENTRADO EN FOTOS VERTICALES)
     window.renderRecipes = () => {
       const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
       const sort = document.getElementById('sort-select').value;
@@ -683,8 +683,8 @@
       empty.classList.add('hidden');
       grid.innerHTML = list.map(r => `
         <article onclick="openRecipeDetail('${r.id}')" class="bg-white rounded-2xl overflow-hidden border border-stone-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col">
-          <div class="h-40 bg-sand relative overflow-hidden">
-            ${r.coverImage ? `<img src="${r.coverImage}" class="w-full h-full object-cover" />` : `
+          <div class="h-44 bg-sand relative overflow-hidden">
+            ${r.coverImage ? `<img src="${r.coverImage}" class="w-full h-full object-cover object-center" />` : `
               <div class="w-full h-full flex items-center justify-center text-terracotta/50">
                 <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 11h16M6 11v6a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-6M9 7V5M15 7V5"/></svg>
               </div>
@@ -717,7 +717,7 @@
       `).join('');
     };
 
-    // DETALLE DE RECETA (CON FOTOS OPTIMIZADAS PARA PDF SIN CORTES Y FRACCIONES)
+    // DETALLE DE RECETA (CON ENLACE ORIGINAL, FOTO CENTRADA Y PDF SIN FOTOS DE PASOS)
     window.openRecipeDetail = (id) => {
       state.activeRecipeId = id;
       state.detailTab = 'recipe';
@@ -753,8 +753,12 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-3xl overflow-hidden border border-stone-200/80 shadow-xs">
-          ${r.coverImage ? `<img src="${r.coverImage}" class="w-full h-56 sm:h-72 object-cover print-cover-img" />` : ''}
+        <div class="bg-white rounded-3xl overflow-hidden border border-stone-200/80 shadow-xs print-card">
+          ${r.coverImage ? `
+            <div class="print-cover-wrap">
+              <img src="${r.coverImage}" class="w-full h-60 sm:h-72 object-cover object-center print-cover-img" />
+            </div>
+          ` : ''}
           <div class="p-5 sm:p-7 space-y-5">
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="bg-terracotta-light text-terracotta font-semibold px-3 py-1 rounded-full">${r.category || 'Varios'}</span>
@@ -762,7 +766,17 @@
               <span class="text-ink-soft ml-auto">Subida por <strong>${r.createdBy?.name || r.createdBy?.email}</strong></span>
             </div>
 
-            <h1 class="font-editorial text-3xl sm:text-4xl font-semibold text-ink">${capFirst(r.title)}</h1>
+            <div class="space-y-2">
+              <h1 class="font-editorial text-3xl sm:text-4xl font-semibold text-ink">${capFirst(r.title)}</h1>
+              ${r.sourceUrl ? `
+                <div class="no-print pt-1">
+                  <a href="${r.sourceUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs font-semibold text-terracotta bg-terracotta-light hover:bg-orange-100 px-3 py-1.5 rounded-xl transition">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                    Ver vídeo / publicación original
+                  </a>
+                </div>
+              ` : ''}
+            </div>
 
             <div class="flex flex-wrap items-center gap-4 bg-paper p-3.5 rounded-2xl border border-stone-200/60 text-sm">
               <div class="inline-flex items-center gap-1.5">
@@ -805,7 +819,7 @@
 
                 <div class="md:col-span-2 space-y-4">
                   <h3 class="font-editorial text-xl font-semibold">Preparación</h3>
-                  <ol class="space-y-4">
+                  <ol class="space-y-3">
                     ${(r.steps || []).map((step, i) => {
                       const linkedText = capFirst(step.text || '').replace(/(\d+(?:\s*[-–a]\s*\d+)?)\s*(minutos|mins|min)\b/gi, (match, rangeStr) => {
                         const nums = rangeStr.match(/\d+/g);
@@ -818,7 +832,7 @@
                             <span class="w-6 h-6 rounded-full bg-terracotta text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
                             <p class="text-sm leading-relaxed flex-1">${linkedText}</p>
                           </div>
-                          ${step.image ? `<img src="${step.image}" class="w-full max-h-48 object-cover rounded-xl print-step-img" />` : ''}
+                          ${step.image ? `<img src="${step.image}" class="w-full max-h-52 object-cover object-center rounded-xl no-print" />` : ''}
                         </li>
                       `;
                     }).join('')}
@@ -926,13 +940,12 @@
       `);
     };
 
-    // FILA DE INGREDIENTE RESPONSIVE (2 LÍNEAS PARA QUE LA X SE VEA BIEN EN MÓVIL Y SOPORTE FRACCIONES)
     function renderIngRowHTML(i = {}) {
       return `
         <div class="bg-white p-2 rounded-xl border border-stone-200 space-y-1.5 ing-row">
-          <div class="flex items-center gap-1.5">
-            <input placeholder="Cant. (1/2)" type="text" value="${i.qty ?? ''}" class="w-20 bg-paper border border-stone-200 rounded-lg px-2 py-1.5 text-xs text-center font-semibold ing-qty" />
-            <select onchange="handleUnitSelectChange(this)" class="flex-1 bg-paper border border-stone-200 rounded-lg px-2 py-1.5 text-xs font-medium unit-select ing-unit">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <input placeholder="Cant. (1/2)" type="text" value="${i.qty ?? ''}" class="w-20 bg-paper border border-stone-200 rounded-lg px-2 py-1.5 text-xs text-center font-semibold ing-qty shrink-0" />
+            <select onchange="handleUnitSelectChange(this)" class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-lg px-2 py-1.5 text-xs font-medium unit-select ing-unit">
               ${buildUnitOptionsHTML(i.unit || 'Unidades')}
             </select>
             <button type="button" onclick="this.closest('.ing-row').remove()" title="Eliminar ingrediente" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center shrink-0">✕</button>
@@ -942,7 +955,6 @@
       `;
     }
 
-    // PASO AUTOAJUSTABLE AL TEXTO (SIN RESIZE MANUAL)
     function renderStepRowHTML(s = {}) {
       return `
         <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-2 step-row">
@@ -952,7 +964,7 @@
           </div>
           ${s.image ? `
             <div class="step-img-wrap">
-              <img src="${s.image}" class="h-24 w-auto rounded-lg object-cover border border-stone-200" />
+              <img src="${s.image}" class="h-24 w-auto rounded-lg object-cover object-center border border-stone-200" />
               <button type="button" onclick="const row=this.closest('.step-row'); row.querySelector('.step-img-data').value=''; this.closest('.step-img-wrap').remove();" class="mt-1 text-[11px] text-red-600 font-semibold block">✕ Quitar foto de este paso</button>
             </div>
           ` : ''}
@@ -962,13 +974,11 @@
       `;
     }
 
-    // DESPLEGABLE DE ETIQUETAS CON CASILLAS Y OPCIÓN DE CREAR NUEVA ETIQUETA
+    // DESPLEGABLE DE ETIQUETAS CON CASILLAS ALINEADAS + CREAR NUEVA
     window.updateTagsDropdownSummary = () => {
       const checked = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => cb.value);
       const lbl = document.getElementById('f-tags-btn-label');
-      if (lbl) {
-        lbl.textContent = checked.length ? checked.join(', ') : 'Seleccionar etiquetas...';
-      }
+      if (lbl) lbl.textContent = checked.length ? checked.join(', ') : 'Seleccionar etiquetas...';
     };
 
     window.addNewCustomTag = async () => {
@@ -984,9 +994,9 @@
       const listEl = document.getElementById('f-tags-checkboxes');
       if (listEl && ![...listEl.querySelectorAll('.f-tag-cb')].some(cb => cb.value.toLowerCase() === clean.toLowerCase())) {
         listEl.insertAdjacentHTML('beforeend', `
-          <label class="flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-paper text-xs cursor-pointer">
-            <input type="checkbox" value="${clean}" checked onchange="updateTagsDropdownSummary()" class="f-tag-cb accent-terracotta w-4 h-4" />
-            <span>${clean}</span>
+          <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-paper text-xs cursor-pointer min-w-0">
+            <input type="checkbox" value="${clean}" checked onchange="updateTagsDropdownSummary()" class="f-tag-cb accent-terracotta w-4 h-4 shrink-0" />
+            <span class="truncate leading-tight">${clean}</span>
           </label>
         `);
       }
@@ -1006,6 +1016,12 @@
             <label class="text-xs font-semibold block mb-1">Título de la receta *</label>
             <input id="f-title" required autocapitalize="sentences" value="${capFirst(r?.title || '')}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2" />
           </div>
+
+          <div>
+            <label class="text-xs font-semibold block mb-1">Enlace del vídeo o blog (opcional)</label>
+            <input id="f-source-url" type="url" placeholder="https://www.instagram.com/reel/..." value="${r?.sourceUrl || ''}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs" />
+          </div>
+
           <div class="grid grid-cols-3 gap-2">
             <div>
               <label class="text-xs font-semibold block mb-1">Categoría</label>
@@ -1023,7 +1039,7 @@
             </div>
           </div>
 
-          <!-- DESPLEGABLE DE ETIQUETAS CON CASILLAS + CREAR NUEVA -->
+          <!-- DESPLEGABLE DE ETIQUETAS CON CASILLAS ALINEADAS + CREAR NUEVA -->
           <div class="relative">
             <label class="text-xs font-semibold block mb-1">Etiquetas</label>
             <button type="button" id="f-tags-btn" onclick="document.getElementById('f-tags-dropdown').classList.toggle('hidden')" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs text-left flex items-center justify-between">
@@ -1033,15 +1049,15 @@
             <div id="f-tags-dropdown" class="hidden mt-1.5 bg-white border border-stone-200 rounded-2xl p-2.5 shadow-lg space-y-2">
               <div id="f-tags-checkboxes" class="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto">
                 ${allTags.map(t => `
-                  <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-paper text-xs cursor-pointer">
-                    <input type="checkbox" value="${t}" onchange="updateTagsDropdownSummary()" class="f-tag-cb accent-terracotta w-4 h-4" ${selectedTags.some(st => st.toLowerCase() === t.toLowerCase()) ? 'checked' : ''} />
-                    <span class="truncate">${t}</span>
+                  <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-paper text-xs cursor-pointer min-w-0">
+                    <input type="checkbox" value="${t}" onchange="updateTagsDropdownSummary()" class="f-tag-cb accent-terracotta w-4 h-4 shrink-0" ${selectedTags.some(st => st.toLowerCase() === t.toLowerCase()) ? 'checked' : ''} />
+                    <span class="truncate leading-tight">${t}</span>
                   </label>
                 `).join('')}
               </div>
               <div class="flex gap-1.5 pt-1.5 border-t border-stone-100">
-                <input id="new-tag-input" type="text" autocapitalize="sentences" placeholder="Nueva etiqueta..." class="flex-1 bg-paper border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none" />
-                <button type="button" onclick="addNewCustomTag()" class="bg-terracotta text-white text-xs font-semibold px-3 py-1.5 rounded-lg">+ Añadir</button>
+                <input id="new-tag-input" type="text" autocapitalize="sentences" placeholder="Nueva etiqueta..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none" />
+                <button type="button" onclick="addNewCustomTag()" class="bg-terracotta text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">+ Añadir</button>
               </div>
             </div>
           </div>
@@ -1050,7 +1066,7 @@
           <div>
             <label class="text-xs font-semibold block mb-1">Foto principal</label>
             <div id="f-cover-wrap" class="${r?.coverImage ? '' : 'hidden'} mb-2">
-              <img id="f-cover-preview" src="${r?.coverImage || ''}" class="h-32 w-auto rounded-xl object-cover border border-stone-200" />
+              <img id="f-cover-preview" src="${r?.coverImage || ''}" class="h-32 w-auto rounded-xl object-cover object-center border border-stone-200" />
               <button type="button" onclick="document.getElementById('f-cover-data').value=''; document.getElementById('f-cover-wrap').classList.add('hidden');" class="mt-1 text-[11px] text-red-600 font-semibold">✕ Quitar foto principal</button>
             </div>
             <input id="f-cover-file" type="file" accept="image/*" class="text-xs" />
@@ -1116,9 +1132,11 @@
       }
 
       const tags = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => capFirst(cb.value));
+      const sourceUrl = (document.getElementById('f-source-url')?.value || '').trim();
 
       const payload = {
         title: capFirst(document.getElementById('f-title').value.trim()),
+        sourceUrl,
         category: document.getElementById('f-cat').value,
         prepTime: parseInt(document.getElementById('f-time').value) || 20,
         servings: parseInt(document.getElementById('f-servings').value) || 2,
@@ -1340,14 +1358,13 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       }
     };
 
-    // CONVERSIÓN INTELIGENTE A "UNIDADES" PARA LA COMPRA (EXCEPTO GRAMOS)
+    // CONVERSIÓN INTELIGENTE A "UNIDADES" PARA LA COMPRA
     function normalizeShoppingUnitAndQty(rawQty, rawUnit, ratio = 1) {
       const uLower = (rawUnit || '').toLowerCase().trim();
       if (uLower === 'g' || uLower === 'gr' || uLower === 'gramos') {
         const num = parseQty(rawQty);
         return { qty: num ? Math.round(num * ratio) : 100, unit: 'g' };
       }
-      // Si es Unidades o medidas de cocina (Cuchara, Vaso, Taza), de base pasa a Unidades
       if (uLower === 'unidades' || uLower === 'unidad' || uLower === 'ud') {
         return { qty: formatQty(rawQty, ratio) || '1', unit: 'Unidades' };
       }
@@ -1359,7 +1376,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       return state.priceMemory?.[key] || { price: 0, priceMode: 'ud' };
     }
 
-    // SELECCIÓN PREVIA AL ENVIAR UNA RECETA A LA COMPRA (EN UNIDADES POR DEFECTO, EDITABLE)
+    // SELECCIÓN PREVIA AL ENVIAR UNA RECETA A LA COMPRA
     window.singleShopDraft = [];
     window.openSendToShopModal = (recipeId) => {
       const r = state.recipes.find(x => x.id === recipeId);
@@ -1419,7 +1436,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       showToast(`${picks.length} productos añadidos a la compra`);
     };
 
-    // LISTA DE LA COMPRA
+    // LISTA DE LA COMPRA (CON EDICIÓN DIRECTA DE CANTIDAD Y UNIDAD EN CADA PRODUCTO + SIN DESBORDAR)
     window.renderShopping = () => {
       const pendingCount = state.shopping.filter(i => !i.checked).length;
       ['cart-badge-desk', 'cart-badge-mob'].forEach(id => {
@@ -1451,18 +1468,22 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       }
 
       container.innerHTML = state.shopping.map(item => `
-        <div class="bg-white p-3.5 rounded-2xl border border-stone-200/80 flex items-center justify-between gap-2 ${item.checked ? 'opacity-60' : ''}">
-          <div class="flex items-center gap-3 flex-1 min-w-0">
-            <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShopItem('${item.id}', ${!item.checked})" class="w-5 h-5 accent-sage shrink-0" />
-            <div class="truncate">
-              <p class="text-sm font-semibold truncate ${item.checked ? 'line-through' : ''}">${capFirst(item.name)}</p>
-              <span class="text-xs text-ink-muted">${item.qty || 1} ${capFirst(item.unit || 'Unidades')}</span>
-            </div>
+        <div class="bg-white p-3.5 rounded-2xl border border-stone-200/80 space-y-2.5 ${item.checked ? 'opacity-60' : ''}">
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
+              <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShopItem('${item.id}', ${!item.checked})" class="w-5 h-5 accent-sage shrink-0" />
+              <span class="text-sm font-semibold truncate ${item.checked ? 'line-through' : ''}">${capFirst(item.name)}</span>
+            </label>
+            <button onclick="deleteShopItem('${item.id}')" class="w-7 h-7 rounded-lg text-ink-soft hover:text-red-600 hover:bg-red-50 flex items-center justify-center shrink-0">✕</button>
           </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <input type="number" step="0.05" value="${item.price ?? 0}" onchange="updateShopPrice('${item.id}', '${item.name.replace(/'/g, "\\'")}', this.value, '${item.priceMode || 'ud'}')" class="w-16 bg-paper border border-stone-200 rounded-lg px-2 py-1 text-xs text-right font-semibold" />
-            <button onclick="toggleShopPriceMode('${item.id}', '${item.name.replace(/'/g, "\\'")}', ${item.price ?? 0}, '${item.priceMode || 'ud'}')" class="text-[11px] font-semibold bg-sand px-2 py-1 rounded-lg">€/${item.priceMode || 'ud'}</button>
-            <button onclick="deleteShopItem('${item.id}')" class="text-xs text-ink-soft hover:text-red-600 px-1">✕</button>
+
+          <div class="flex items-center gap-1.5 pl-7 min-w-0">
+            <input type="text" value="${item.qty ?? 1}" onchange="updateShopQty('${item.id}', this.value)" class="w-14 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs text-center font-semibold shrink-0" />
+            <select onchange="handleUnitSelectChange(this); updateShopUnit('${item.id}', this.value)" class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs font-medium unit-select">
+              ${buildUnitOptionsHTML(item.unit || 'Unidades')}
+            </select>
+            <input type="number" step="0.05" value="${item.price ?? 0}" onchange="updateShopPrice('${item.id}', '${item.name.replace(/'/g, "\\'")}', this.value, '${item.priceMode || 'ud'}')" class="w-16 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs text-right font-semibold shrink-0" />
+            <button onclick="toggleShopPriceMode('${item.id}', '${item.name.replace(/'/g, "\\'")}', ${item.price ?? 0}, '${item.priceMode || 'ud'}')" class="text-[11px] font-semibold bg-sand px-2 py-1 rounded-lg shrink-0">€/${item.priceMode || 'ud'}</button>
           </div>
         </div>
       `).join('');
@@ -1480,6 +1501,11 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
     };
 
     window.toggleShopItem = (id, checked) => updateDoc(doc(db, 'shopping', id), { checked });
+    window.updateShopQty = (id, qtyVal) => updateDoc(doc(db, 'shopping', id), { qty: qtyVal.trim() || '1' });
+    window.updateShopUnit = (id, unitVal) => {
+      if (unitVal === '__NEW__') return;
+      updateDoc(doc(db, 'shopping', id), { unit: capFirst(unitVal) });
+    };
 
     window.updateShopPrice = async (id, name, priceVal, mode) => {
       const price = parseFloat(priceVal) || 0;
@@ -1502,13 +1528,18 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       }
     };
 
-    // MENÚ SEMANAL REDISEÑADO (DESAYUNO DEL LUNES DESBLOQUEADO + SELECTOR CLARO Y SENCILLO)
+    // MENÚ SEMANAL (IGNORA IDs DE RECETAS BORRADAS PARA QUE NINGÚN DÍA SE BLOQUEE)
     function normalizeSlotEntries(rawVal) {
-      if (!rawVal) return [];
-      if (Array.isArray(rawVal)) return rawVal.filter(e => e && e.recipeId);
-      if (typeof rawVal === 'string') return [{ recipeId: rawVal, for: 'both' }];
-      if (rawVal.recipeId) return [{ recipeId: rawVal.recipeId, for: rawVal.for || 'both' }];
-      return [];
+      let rawList = [];
+      if (Array.isArray(rawVal)) rawList = rawVal;
+      else if (typeof rawVal === 'string') rawList = [{ recipeId: rawVal, for: 'both' }];
+      else if (rawVal && rawVal.recipeId) rawList = [{ recipeId: rawVal.recipeId, for: rawVal.for || 'both' }];
+
+      // Si las recetas ya cargaron, filtrar entradas huérfanas de recetas eliminadas
+      if (state.recipes && state.recipes.length > 0) {
+        return rawList.filter(e => e && e.recipeId && state.recipes.some(r => r.id === e.recipeId));
+      }
+      return rawList.filter(e => e && e.recipeId);
     }
 
     function formatAssigneeLabel(forEmail, people) {
@@ -1659,7 +1690,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       showToast('Menú semanal reiniciado');
     };
 
-    // COMPRA SEMANAL CON "UNIDADES" POR DEFECTO Y EDICIÓN DE CANTIDAD Y TIPO DE UNIDAD
+    // COMPRA SEMANAL
     window.weeklyDraftList = [];
     window.openWeeklyShopModal = () => {
       const entries = [];
@@ -1786,7 +1817,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
     };
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js?v=9').then((reg) => reg.update()).catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=10').then((reg) => reg.update()).catch(() => {});
     }
   </script>
 </body>
