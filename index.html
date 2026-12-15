@@ -45,30 +45,7 @@
 </head>
 <body class="min-h-screen pb-24 md:pb-10">
 
-  <!-- PANTALLA DE CARGA INICIAL -->
-  <div id="boot-screen" class="min-h-screen flex flex-col items-center justify-center px-6 text-center">
-    <div class="w-20 h-20 rounded-3xl lumbre-gradient flex items-center justify-center shadow-lg shadow-orange-600/20 mb-4 p-2.5 animate-pulse">
-      <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
-        <rect x="43" y="8" width="6" height="14" rx="1.5" fill="#231C18"/>
-        <rect x="41.5" y="7" width="9" height="2.5" rx="1" fill="#231C18"/>
-        <path d="M46 5C46 3 48 2.5 48 1" stroke="#FFFBEB" stroke-width="1.8" stroke-linecap="round"/>
-        <rect x="17" y="14" width="13" height="6" rx="1.5" fill="#FFFBEB"/>
-        <rect x="15.5" y="13" width="16" height="1.8" rx="0.9" fill="#FDE68A"/>
-        <rect x="9" y="20" width="46" height="3.5" rx="1.5" fill="#443832"/>
-        <rect x="11" y="23" width="42" height="30" rx="3.5" fill="#231C18"/>
-        <rect x="15" y="27" width="16" height="21" rx="2" fill="#120E0C" stroke="#574942" stroke-width="1.2"/>
-        <path d="M23 31C25 34.5 21 37 21 41C21 43.5 23 45.5 25.5 45.5C28 45.5 30 43.5 30 41C30 38 28 36 26.5 34.5C26.5 36.2 25.5 37 24.5 37.3C24.8 35 24.2 33 23 31Z" transform="translate(-2.5,0)" fill="#F97316"/>
-        <path d="M23 36.5C21.8 38 21 39.2 21 41C21 42.8 22.2 44 23.8 44C25.4 44 26.6 42.8 26.6 41C26.6 39.5 25.7 38.3 24.5 37.4C24.2 38.3 23.9 38.8 23.3 38.8Z" transform="translate(-0.8,0)" fill="#FDE047"/>
-        <rect x="34" y="27" width="15" height="21" rx="2" fill="#332924" stroke="#574942" stroke-width="1.2"/>
-        <circle cx="41.5" cy="34.5" r="2.8" fill="#FFFBEB"/>
-        <rect x="37" y="42" width="9" height="1.8" rx="0.9" fill="#F59E0B"/>
-        <path d="M15 53L13.5 58H17.5L18.5 53H15ZM49 53L50.5 58H46.5L45.5 53H49Z" fill="#231C18"/>
-      </svg>
-    </div>
-    <p class="font-editorial text-xl font-semibold text-ink">Lumbre</p>
-  </div>
-
-  <!-- PANTALLA DE LOGIN -->
+  <!-- PANTALLA DE LOGIN (SOLO APARECE SI NO HAY SESIÓN ACTIVA) -->
   <div id="login-screen" class="hidden min-h-screen flex flex-col items-center justify-center px-6 text-center">
     <div class="w-24 h-24 rounded-3xl lumbre-gradient flex items-center justify-center shadow-xl shadow-orange-600/25 mb-6 p-3">
       <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
@@ -159,7 +136,7 @@
     </header>
 
     <main class="max-w-4xl mx-auto px-4 pt-5">
-      <!-- VISTA 1: MIS RECETAS (FILTROS EN DESPLEGABLES LIMPIOS) -->
+      <!-- VISTA 1: MIS RECETAS (FILTROS ÚNICAMENTE EN DESPLEGABLES LIMPIOS) -->
       <section id="view-recipes" class="space-y-4">
         <div class="relative">
           <input id="search-input" type="text" oninput="renderRecipes()" placeholder="Buscar receta o qué tengo en la nevera (ej: pollo, calabacín)..." class="w-full bg-white border border-stone-200 rounded-xl pl-10 pr-3 py-2.5 text-sm focus:outline-none focus:border-terracotta" />
@@ -304,7 +281,7 @@
         <span id="cart-badge-mob" class="absolute top-0.5 right-1.5 text-[10px] bg-terracotta text-white px-1.5 rounded-full hidden">0</span>
       </button>
       <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn flex flex-col items-center gap-0.5 text-[11px] font-medium px-3 py-1 rounded-xl">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
         Ajustes
       </button>
     </nav>
@@ -482,7 +459,6 @@
     };
 
     onAuthStateChanged(auth, async (user) => {
-      document.getElementById('boot-screen').classList.add('hidden');
       document.getElementById('login-status').classList.add('hidden');
       document.getElementById('btn-google-login').disabled = false;
 
@@ -661,7 +637,7 @@
       `).join('');
     };
 
-    // DETALLE DE RECETA (CON TEMPORIZADOR CORREGIDO PARA RANGOS COMO "15-20 MINUTOS")
+    // DETALLE DE RECETA
     window.openRecipeDetail = (id) => {
       state.activeRecipeId = id;
       state.detailTab = 'recipe';
@@ -811,7 +787,7 @@
       `;
     };
 
-    // MODAL NUEVA RECETA (ESTÉTICA LUMBRE LIMPIA + INDICADOR DE PROGRESO CON TIEMPO)
+    // MODAL NUEVA RECETA
     window.openNewRecipeModal = () => {
       openModal(`
         <div class="flex items-center justify-between">
@@ -827,7 +803,6 @@
             <input id="imp-media" type="file" accept="video/*,image/*" multiple onchange="updateMediaLabel()" class="hidden" />
           </label>
 
-          <!-- BARRA DE PROGRESO Y CONTADOR DE SEGUNDOS -->
           <div id="ai-progress-box" class="hidden bg-white border border-orange-200 rounded-xl p-3 space-y-2">
             <div class="flex items-center justify-between text-xs">
               <span id="ai-progress-text" class="font-semibold text-terracotta">Preparando vídeo...</span>
@@ -855,13 +830,9 @@
       const files = [...(document.getElementById('imp-media')?.files || [])];
       const lbl = document.getElementById('imp-media-label');
       if (!lbl) return;
-      if (!files.length) {
-        lbl.textContent = 'Toca aquí para elegir un vídeo';
-      } else if (files.length === 1) {
-        lbl.textContent = files[0].name;
-      } else {
-        lbl.textContent = `${files.length} archivos seleccionados`;
-      }
+      if (!files.length) lbl.textContent = 'Toca aquí para elegir un vídeo';
+      else if (files.length === 1) lbl.textContent = files[0].name;
+      else lbl.textContent = `${files.length} archivos seleccionados`;
     };
 
     window.openEditRecipeModal = (id) => {
@@ -883,20 +854,25 @@
             ${buildUnitOptionsHTML(i.unit || 'g')}
           </select>
           <input placeholder="Ingrediente" value="${i.name || ''}" class="flex-1 bg-white border border-stone-200 rounded-lg px-2 py-1.5 text-xs ing-name" />
-          <button type="button" onclick="this.closest('.ing-row').remove()" title="Eliminar ingrediente" class="w-7 h-7 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center shrink-0">✕</button>
+          <button type="button" onclick="this.closest('.ing-row').remove()" title="Eliminar ingrediente" class="w-7 h-7 rounded-lg bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center shrink-0">✕</button>
         </div>
       `;
     }
 
-    function renderStepRowHTML(s = {}, idx = 0) {
+    function renderStepRowHTML(s = {}) {
       return `
-        <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-1.5 step-row">
+        <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-2 step-row">
           <div class="flex items-start gap-1.5">
             <textarea rows="2" placeholder="Describe el paso..." class="flex-1 text-xs focus:outline-none step-text">${s.text || ''}</textarea>
-            <button type="button" onclick="this.closest('.step-row').remove()" title="Eliminar paso" class="w-6 h-6 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center shrink-0">✕</button>
+            <button type="button" onclick="this.closest('.step-row').remove()" title="Eliminar paso" class="w-7 h-7 rounded-lg bg-red-50 text-red-600 font-bold text-xs flex items-center justify-center shrink-0">✕</button>
           </div>
-          ${s.image ? `<img src="${s.image}" class="h-24 w-auto rounded-lg object-cover step-preview" />` : ''}
-          <input type="file" accept="image/*" class="text-[11px] step-file" />
+          ${s.image ? `
+            <div class="relative inline-block step-img-wrap">
+              <img src="${s.image}" class="h-24 w-auto rounded-lg object-cover border border-stone-200" />
+              <button type="button" onclick="const row=this.closest('.step-row'); row.querySelector('.step-img-data').value=''; this.closest('.step-img-wrap').remove();" class="mt-1 text-[11px] text-red-600 font-semibold block">✕ Quitar foto de este paso</button>
+            </div>
+          ` : ''}
+          <input type="file" accept="image/*" class="text-[11px] step-file block" />
           <input type="hidden" class="step-img-data" value="${s.image || ''}" />
         </div>
       `;
@@ -929,16 +905,26 @@
             </div>
           </div>
 
+          <!-- ETIQUETAS CON CASILLAS DE VERIFICACIÓN (CHECKBOXES) -->
           <div>
-            <label class="text-xs font-semibold block mb-1">Etiquetas (selecciona una o varias)</label>
-            <select id="f-tags-select" multiple class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs h-24">
-              ${TAGS_LIST.map(t => `<option value="${t}" ${selectedTags.includes(t) ? 'selected' : ''}>${t}</option>`).join('')}
-            </select>
+            <label class="text-xs font-semibold block mb-1.5">Etiquetas</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              ${TAGS_LIST.map(t => `
+                <label class="flex items-center gap-2 bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs cursor-pointer">
+                  <input type="checkbox" value="${t}" class="f-tag-cb accent-terracotta w-4 h-4" ${selectedTags.includes(t) ? 'checked' : ''} />
+                  <span class="truncate">${t}</span>
+                </label>
+              `).join('')}
+            </div>
           </div>
 
+          <!-- FOTO PRINCIPAL CON VISTA PREVIA Y BOTÓN DE QUITAR -->
           <div>
             <label class="text-xs font-semibold block mb-1">Foto principal</label>
-            <img id="f-cover-preview" src="${r?.coverImage || ''}" class="h-28 w-auto rounded-xl object-cover mb-1.5 ${r?.coverImage ? '' : 'hidden'}" />
+            <div id="f-cover-wrap" class="${r?.coverImage ? '' : 'hidden'} mb-2">
+              <img id="f-cover-preview" src="${r?.coverImage || ''}" class="h-32 w-auto rounded-xl object-cover border border-stone-200" />
+              <button type="button" onclick="document.getElementById('f-cover-data').value=''; document.getElementById('f-cover-wrap').classList.add('hidden');" class="mt-1 text-[11px] text-red-600 font-semibold">✕ Quitar foto principal</button>
+            </div>
             <input id="f-cover-file" type="file" accept="image/*" class="text-xs" />
             <input id="f-cover-data" type="hidden" value="${r?.coverImage || ''}" />
           </div>
@@ -959,7 +945,7 @@
               <button type="button" onclick="addStepRow()" class="text-xs text-terracotta font-semibold">+ Añadir paso</button>
             </div>
             <div id="f-steps-list" class="space-y-2">
-              ${steps.map((s, idx) => renderStepRowHTML(s, idx)).join('')}
+              ${steps.map(s => renderStepRowHTML(s)).join('')}
             </div>
           </div>
 
@@ -998,8 +984,7 @@
         if (text || image) steps.push({ text, image });
       }
 
-      const tagsSel = document.getElementById('f-tags-select');
-      const tags = [...tagsSel.selectedOptions].map(o => o.value);
+      const tags = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => cb.value);
 
       const payload = {
         title: document.getElementById('f-title').value.trim(),
@@ -1065,7 +1050,7 @@
       showToast('Receta eliminada');
     };
 
-    // EXTRACCIÓN RÁPIDA DE FOTOGRAMAS DEL VÍDEO + INCLUSIÓN DE FOTOS EN PASOS Y PORTADA
+    // EXTRACCIÓN RÁPIDA DE FOTOGRAMAS DEL VÍDEO
     window.extractVideoFrames = (file, count = 5) => new Promise((resolve, reject) => {
       const video = document.createElement('video');
       video.preload = 'metadata';
@@ -1116,12 +1101,8 @@
       const progBar = document.getElementById('ai-progress-bar');
       const progTimer = document.getElementById('ai-progress-timer');
 
-      if (!mediaFiles.length) {
-        return showToast('Selecciona primero un vídeo');
-      }
-      if (!window.LUMBRE_GEMINI_KEY) {
-        return showToast('No se encontró la clave IA en Firestore');
-      }
+      if (!mediaFiles.length) return showToast('Selecciona primero un vídeo');
+      if (!window.LUMBRE_GEMINI_KEY) return showToast('No se encontró la clave IA en Firestore');
 
       btn.disabled = true;
       progBox.classList.remove('hidden');
@@ -1145,9 +1126,7 @@
             progBar.style.width = '35%';
             const frames = await extractVideoFrames(file, 5);
             capturedFrames.push(...frames);
-            frames.forEach(b64 => {
-              parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
-            });
+            frames.forEach(b64 => parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } }));
           } else {
             progText.textContent = 'Leyendo imagen...';
             progBar.style.width = '35%';
@@ -1186,17 +1165,14 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
         const data = JSON.parse(raw);
 
         document.getElementById('f-title').value = data.title || '';
-        if (CATEGORIES_LIST.includes(data.category)) {
-          document.getElementById('f-cat').value = data.category;
-        }
+        if (CATEGORIES_LIST.includes(data.category)) document.getElementById('f-cat').value = data.category;
         document.getElementById('f-time').value = data.prepTime || 25;
         document.getElementById('f-servings').value = data.servings || 2;
 
-        // Marcar etiquetas automáticamente en el desplegable
-        const tagsSel = document.getElementById('f-tags-select');
+        // Marcar casillas de etiquetas automáticamente
         const aiTags = (data.tags || []).map(t => t.toLowerCase());
-        [...tagsSel.options].forEach(opt => {
-          opt.selected = aiTags.includes(opt.value.toLowerCase());
+        document.querySelectorAll('.f-tag-cb').forEach(cb => {
+          cb.checked = aiTags.includes(cb.value.toLowerCase());
         });
 
         // Foto principal extraída del vídeo
@@ -1206,21 +1182,18 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
         if (capturedFrames[coverIdx]) {
           const coverDataUrl = 'data:image/jpeg;base64,' + capturedFrames[coverIdx];
           document.getElementById('f-cover-data').value = coverDataUrl;
-          const prevImg = document.getElementById('f-cover-preview');
-          prevImg.src = coverDataUrl;
-          prevImg.classList.remove('hidden');
+          document.getElementById('f-cover-preview').src = coverDataUrl;
+          document.getElementById('f-cover-wrap').classList.remove('hidden');
         }
 
-        // Ingredientes con botón de eliminar y desplegable de unidades
         document.getElementById('f-ings-list').innerHTML = (data.ingredients || []).map(i => renderIngRowHTML(i)).join('');
 
-        // Pasos con sus fotos correspondientes del vídeo y botón de eliminar
         document.getElementById('f-steps-list').innerHTML = (data.steps || []).map((s, idx) => {
           const fIdx = typeof s.frameIndex === 'number' && capturedFrames[s.frameIndex]
             ? s.frameIndex
             : Math.min(idx, capturedFrames.length - 1);
           const stepImg = capturedFrames[fIdx] ? 'data:image/jpeg;base64,' + capturedFrames[fIdx] : '';
-          return renderStepRowHTML({ text: s.text, image: stepImg }, idx);
+          return renderStepRowHTML({ text: s.text, image: stepImg });
         }).join('');
 
         progBar.style.width = '100%';
@@ -1235,7 +1208,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       }
     };
 
-    // SELECCIÓN PREVIA AL ENVIAR A LA COMPRA (CON MEMORIA DE PRECIOS A 0 POR DEFECTO)
+    // SELECCIÓN PREVIA AL ENVIAR A LA COMPRA
     window.openSendToShopModal = (recipeId) => {
       const r = state.recipes.find(x => x.id === recipeId);
       const ratio = (state.scaleServings || r.servings || 2) / (r.servings || 2);
@@ -1372,7 +1345,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
       }
     };
 
-    // MENÚ SEMANAL CON TOMAS INDEPENDIENTES POR USUARIO (SI ESCOGES UNO, DEJA ELEGIR PARA EL OTRO)
+    // MENÚ SEMANAL CON ACCESO DIRECTO SIEMPRE VISIBLE PARA AMBOS USUARIOS
     function normalizeSlotEntries(rawVal) {
       if (!rawVal) return [];
       if (Array.isArray(rawVal)) return rawVal;
@@ -1407,25 +1380,19 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
                 const hasPartner = entries.some(e => e.for === people.partnerEmail);
                 const canAddMore = !hasBoth && !(hasMe && hasPartner);
 
-                let missingAssignee = 'both';
-                let addBtnText = '+ Elegir';
-                if (entries.length === 1 && hasMe && !hasPartner) {
-                  missingAssignee = people.partnerEmail;
-                  addBtnText = `+ ${people.partnerName}`;
-                } else if (entries.length === 1 && hasPartner && !hasMe) {
-                  missingAssignee = people.myEmail;
-                  addBtnText = `+ ${people.myName}`;
-                }
-
                 return `
                   <div class="bg-paper px-2.5 py-2 rounded-xl space-y-1.5">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-1">
                       <span class="text-ink-muted font-medium inline-flex items-center gap-1.5">
                         ${slot.icon}
                         ${slot.label}
                       </span>
                       ${canAddMore ? `
-                        <button onclick="openSlotPicker('${day}','${slot.key}','${missingAssignee}')" class="text-terracotta font-semibold hover:underline">${addBtnText}</button>
+                        <div class="flex items-center gap-1.5">
+                          ${entries.length === 0 ? `<button onclick="openSlotPicker('${day}','${slot.key}','both')" class="text-[11px] bg-terracotta-light text-terracotta font-semibold px-2 py-0.5 rounded-md">+ Ambos</button>` : ''}
+                          ${!hasMe ? `<button onclick="openSlotPicker('${day}','${slot.key}','${people.myEmail}')" class="text-[11px] bg-white border border-stone-200 text-ink font-semibold px-2 py-0.5 rounded-md">+ ${people.myName}</button>` : ''}
+                          ${!hasPartner ? `<button onclick="openSlotPicker('${day}','${slot.key}','${people.partnerEmail}')" class="text-[11px] bg-white border border-stone-200 text-ink font-semibold px-2 py-0.5 rounded-md">+ ${people.partnerName}</button>` : ''}
+                        </div>
                       ` : ''}
                     </div>
                     ${entries.map((entry, idx) => {
@@ -1648,7 +1615,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
     };
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js?v=8').then((reg) => reg.update()).catch(() => {});
     }
   </script>
 </body>
