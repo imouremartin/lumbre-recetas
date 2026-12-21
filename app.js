@@ -24,8 +24,10 @@ let isSavingRecipe = false;
 let recipesLoadedOnce = false;
 
 const DEFAULT_UNITS = ['Unidades', 'g', 'Cuchara', 'Cucharita', 'Vaso', 'Taza'];
-const DEFAULT_CATEGORIES = ['Entrantes', 'Comidas', 'Cenas', 'Postres', 'Varios'];
+const DEFAULT_CATEGORIES = ['Entrantes', 'Desayuno', 'Aperitivo', 'Comida', 'Merienda', 'Cena', 'Postre', 'Varios'];
 const DEFAULT_TAGS = ['Carne', 'Pescado', 'Verduras', 'Frutas', 'Pasta', 'Arroz', 'Airfryer', 'Sin gluten', 'Rápida'];
+const DEFAULT_AISLES = ['General', 'Fruta y verdura', 'Carnicería', 'Pescadería', 'Lácteos y huevos', 'Panadería', 'Despensa', 'Congelados', 'Bebidas', 'Limpieza', 'Higiene'];
+const DEFAULT_STORES = ['General', 'Mercadona', 'Carrefour', 'Lidl', 'Aldi', 'Carnicería', 'Pescadería', 'Frutería'];
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
 window.state = {
@@ -36,6 +38,8 @@ window.state = {
   essentials: [],
   priceMemory: {},
   customUnits: [],
+  customAisles: [],
+  customStores: [],
   customCategories: [],
   hiddenCategories: [],
   customTags: [],
@@ -43,6 +47,7 @@ window.state = {
   planner: { days: {} },
   category: 'Todas',
   tag: 'Todas',
+  shoppingSort: 'manual',
   activeRecipeId: null,
   detailTab: 'recipe',
   scaleServings: null,
@@ -56,6 +61,30 @@ const MEAL_SLOTS = [
   { key: 'snack', label: 'Merienda', icon: `<svg class="w-3.5 h-3.5 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>` },
   { key: 'dinner', label: 'Cena', icon: `<svg class="w-3.5 h-3.5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>` }
 ];
+
+window.getRecipeCategories = (r) => {
+  if (!r) return [];
+  if (Array.isArray(r.categories) && r.categories.length) {
+    return [...new Set(r.categories.map(capFirst).filter(Boolean))];
+  }
+  if (typeof r.category === 'string' && r.category.trim()) {
+    return [capFirst(r.category.trim())];
+  }
+  return ['Varios'];
+};
+
+function recipeMatchesMealSlot(recipe, slotLabel) {
+  const target = (slotLabel || '').toLowerCase().trim();
+  const cats = getRecipeCategories(recipe).map(c => c.toLowerCase().trim());
+  if (cats.includes(target)) return true;
+  if (cats.includes(target + 's') || cats.includes(target + 'es')) return true;
+  if (target === 'comida' && cats.some(c => c.startsWith('comida'))) return true;
+  if (target === 'cena' && cats.some(c => c.startsWith('cena'))) return true;
+  if (target === 'desayuno' && cats.some(c => c.startsWith('desayuno'))) return true;
+  if (target === 'aperitivo' && cats.some(c => c.startsWith('aperitivo'))) return true;
+  if (target === 'merienda' && cats.some(c => c.startsWith('merienda'))) return true;
+  return false;
+}
 
 window.capFirst = (str) => {
   if (str === null || str === undefined) return '';
@@ -134,10 +163,9 @@ window.autoResizeTextarea = (el) => {
   el.style.height = (el.scrollHeight + 2) + 'px';
 };
 
-window.getAllUnits = () => {
-  const merged = [...DEFAULT_UNITS, ...(state.customUnits || []).map(capFirst)];
-  return [...new Set(merged)];
-};
+window.getAllUnits = () => [...new Set([...DEFAULT_UNITS, ...(state.customUnits || []).map(capFirst)])];
+window.getAllAisles = () => [...new Set([...DEFAULT_AISLES, ...(state.customAisles || []).map(capFirst)])];
+window.getAllStores = () => [...new Set([...DEFAULT_STORES, ...(state.customStores || []).map(capFirst)])];
 
 window.getAllCategories = () => {
   const hidden = new Set((state.hiddenCategories || []).map(c => c.toLowerCase()));
@@ -165,11 +193,99 @@ function populateFilterDropdowns() {
     tagFilter.innerHTML = `<option value="Todas">Todas</option>` +
       getAllTags().map(t => `<option value="${t}" ${t === currentTag ? 'selected' : ''}>${t}</option>`).join('');
   }
-  ['manual-shop-unit', 'ess-unit'].forEach(selId => {
-    const el = document.getElementById(selId);
-    if (el) el.innerHTML = buildUnitOptionsHTML(el.value || 'Unidades', true);
+  const shopUnit = document.getElementById('manual-shop-unit');
+  if (shopUnit) shopUnit.innerHTML = buildUnitOptionsHTML(shopUnit.value || 'Unidades', true);
+
+  ['ess-aisle', 'manual-shop-aisle'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = buildAisleOptionsHTML(el.value || 'General', true);
+  });
+  ['ess-store', 'manual-shop-store'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = buildStoreOptionsHTML(el.value || 'General', true);
   });
 }
+
+window.buildUnitOptionsHTML = (selectedUnit, includeNew = true) => {
+  const units = getAllUnits();
+  const val = capFirst(selectedUnit || 'Unidades');
+  const hasVal = units.some(u => u.toLowerCase() === val.toLowerCase());
+  let opts = units.map(u => `<option value="${u}" ${u.toLowerCase() === val.toLowerCase() ? 'selected' : ''}>${u}</option>`).join('');
+  if (val && !hasVal) opts = `<option value="${val}" selected>${val}</option>` + opts;
+  if (includeNew) opts += `<option value="__NEW__">+ Nueva...</option>`;
+  return opts;
+};
+
+window.buildAisleOptionsHTML = (selectedAisle, includeNew = true) => {
+  const aisles = getAllAisles();
+  const val = capFirst(selectedAisle || 'General');
+  const hasVal = aisles.some(a => a.toLowerCase() === val.toLowerCase());
+  let opts = aisles.map(a => `<option value="${a}" ${a.toLowerCase() === val.toLowerCase() ? 'selected' : ''}>${a}</option>`).join('');
+  if (val && !hasVal) opts = `<option value="${val}" selected>${val}</option>` + opts;
+  if (includeNew) opts += `<option value="__NEW__">+ Nuevo pasillo...</option>`;
+  return opts;
+};
+
+window.buildStoreOptionsHTML = (selectedStore, includeNew = true) => {
+  const stores = getAllStores();
+  const val = capFirst(selectedStore || 'General');
+  const hasVal = stores.some(s => s.toLowerCase() === val.toLowerCase());
+  let opts = stores.map(s => `<option value="${s}" ${s.toLowerCase() === val.toLowerCase() ? 'selected' : ''}>${s}</option>`).join('');
+  if (val && !hasVal) opts = `<option value="${val}" selected>${val}</option>` + opts;
+  if (includeNew) opts += `<option value="__NEW__">+ Nuevo supermercado...</option>`;
+  return opts;
+};
+
+window.handleUnitSelectChange = async (selectEl) => {
+  if (selectEl.value !== '__NEW__') return;
+  const newUnit = prompt('Nueva unidad (ej: ml, Pizca, Lata, Diente):');
+  if (newUnit && newUnit.trim()) {
+    const clean = capFirst(newUnit.trim());
+    const nextCustom = [...new Set([...(state.customUnits || []), clean])];
+    state.customUnits = nextCustom;
+    await setDoc(doc(db, 'shared', 'units'), { list: nextCustom }, { merge: true }).catch(() => {});
+    document.querySelectorAll('.unit-select').forEach(sel => {
+      const prev = sel === selectEl ? clean : sel.value;
+      sel.innerHTML = buildUnitOptionsHTML(prev, true);
+    });
+  } else {
+    selectEl.value = 'Unidades';
+  }
+};
+
+window.handleAisleSelectChange = async (selectEl) => {
+  if (selectEl.value !== '__NEW__') return;
+  const newAisle = prompt('Nuevo pasillo (ej: Perfumería, Mascotas, Cereales):');
+  if (newAisle && newAisle.trim()) {
+    const clean = capFirst(newAisle.trim());
+    const nextCustom = [...new Set([...(state.customAisles || []), clean])];
+    state.customAisles = nextCustom;
+    await setDoc(doc(db, 'shared', 'aisles'), { list: nextCustom }, { merge: true }).catch(() => {});
+    document.querySelectorAll('.aisle-select').forEach(sel => {
+      const prev = sel === selectEl ? clean : sel.value;
+      sel.innerHTML = buildAisleOptionsHTML(prev, true);
+    });
+  } else {
+    selectEl.value = 'General';
+  }
+};
+
+window.handleStoreSelectChange = async (selectEl) => {
+  if (selectEl.value !== '__NEW__') return;
+  const newStore = prompt('Nuevo supermercado o tienda (ej: Dia, Alcampo, Frutería):');
+  if (newStore && newStore.trim()) {
+    const clean = capFirst(newStore.trim());
+    const nextCustom = [...new Set([...(state.customStores || []), clean])];
+    state.customStores = nextCustom;
+    await setDoc(doc(db, 'shared', 'stores'), { list: nextCustom }, { merge: true }).catch(() => {});
+    document.querySelectorAll('.store-select').forEach(sel => {
+      const prev = sel === selectEl ? clean : sel.value;
+      sel.innerHTML = buildStoreOptionsHTML(prev, true);
+    });
+  } else {
+    selectEl.value = 'General';
+  }
+};
 
 window.renderSettingsLists = () => {
   const catsEl = document.getElementById('settings-cats-list');
@@ -211,6 +327,7 @@ window.addSettingCategory = async () => {
 window.removeSettingCategory = async (catName) => {
   const cats = getAllCategories();
   if (cats.length <= 1) return;
+  if (!confirm(`¿Eliminar la categoría "${catName}"? Se quitará también de todas las recetas que la tengan.`)) return;
   const lower = catName.toLowerCase();
   state.customCategories = (state.customCategories || []).filter(c => c.toLowerCase() !== lower);
   if (DEFAULT_CATEGORIES.some(c => c.toLowerCase() === lower)) {
@@ -220,6 +337,19 @@ window.removeSettingCategory = async (catName) => {
     custom: state.customCategories,
     hidden: state.hiddenCategories
   });
+
+  for (const rec of state.recipes) {
+    const curCats = getRecipeCategories(rec);
+    if (curCats.some(c => c.toLowerCase() === lower)) {
+      const nextCats = curCats.filter(c => c.toLowerCase() !== lower);
+      const finalCats = nextCats.length ? nextCats : ['Varios'];
+      await updateDoc(doc(db, 'recipes', rec.id), {
+        categories: finalCats,
+        category: finalCats[0]
+      }).catch(() => {});
+    }
+  }
+  if (state.category.toLowerCase() === lower) state.category = 'Todas';
   showToast(`Categoría "${catName}" eliminada`);
 };
 
@@ -259,33 +389,6 @@ window.removeSettingTag = async (tagName) => {
   showToast(`Etiqueta "${tagName}" eliminada de todo el recetario`);
 };
 
-window.buildUnitOptionsHTML = (selectedUnit, includeNew = true) => {
-  const units = getAllUnits();
-  const val = capFirst(selectedUnit || 'Unidades');
-  const hasVal = units.some(u => u.toLowerCase() === val.toLowerCase());
-  let opts = units.map(u => `<option value="${u}" ${u.toLowerCase() === val.toLowerCase() ? 'selected' : ''}>${u}</option>`).join('');
-  if (val && !hasVal) opts = `<option value="${val}" selected>${val}</option>` + opts;
-  if (includeNew) opts += `<option value="__NEW__">+ Nueva...</option>`;
-  return opts;
-};
-
-window.handleUnitSelectChange = async (selectEl) => {
-  if (selectEl.value !== '__NEW__') return;
-  const newUnit = prompt('Nueva unidad (ej: ml, Pizca, Lata, Diente):');
-  if (newUnit && newUnit.trim()) {
-    const clean = capFirst(newUnit.trim());
-    const nextCustom = [...new Set([...(state.customUnits || []), clean])];
-    state.customUnits = nextCustom;
-    await setDoc(doc(db, 'shared', 'units'), { list: nextCustom }, { merge: true }).catch(() => {});
-    document.querySelectorAll('.unit-select').forEach(sel => {
-      const prev = sel === selectEl ? clean : sel.value;
-      sel.innerHTML = buildUnitOptionsHTML(prev, true);
-    });
-  } else {
-    selectEl.value = 'Unidades';
-  }
-};
-
 window.showToast = (msg) => {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -321,6 +424,11 @@ document.addEventListener('click', (e) => {
   const tagsBtn = document.getElementById('f-tags-btn');
   if (tagsDrop && !tagsDrop.classList.contains('hidden') && !tagsDrop.contains(e.target) && tagsBtn && !tagsBtn.contains(e.target)) {
     tagsDrop.classList.add('hidden');
+  }
+  const catsDrop = document.getElementById('f-cats-dropdown');
+  const catsBtn = document.getElementById('f-cats-btn');
+  if (catsDrop && !catsDrop.classList.contains('hidden') && !catsDrop.contains(e.target) && catsBtn && !catsBtn.contains(e.target)) {
+    catsDrop.classList.add('hidden');
   }
 });
 
@@ -411,6 +519,20 @@ function initRealtimeListeners() {
   onSnapshot(doc(db, 'shared', 'units'), (snap) => {
     if (snap.exists()) {
       state.customUnits = snap.data().list || [];
+      populateFilterDropdowns();
+    }
+  });
+
+  onSnapshot(doc(db, 'shared', 'aisles'), (snap) => {
+    if (snap.exists()) {
+      state.customAisles = snap.data().list || [];
+      populateFilterDropdowns();
+    }
+  });
+
+  onSnapshot(doc(db, 'shared', 'stores'), (snap) => {
+    if (snap.exists()) {
+      state.customStores = snap.data().list || [];
       populateFilterDropdowns();
     }
   });
@@ -517,11 +639,12 @@ window.renderRecipes = () => {
   const sort = document.getElementById('sort-select').value;
 
   let list = state.recipes.filter(r => {
-    if (state.category !== 'Todas' && r.category !== state.category) return false;
+    const rCats = getRecipeCategories(r);
+    if (state.category !== 'Todas' && !rCats.some(c => c.toLowerCase() === state.category.toLowerCase())) return false;
     if (state.tag !== 'Todas' && !(r.tags || []).some(t => t.toLowerCase() === state.tag.toLowerCase())) return false;
     if (q) {
       const terms = q.split(',').map(s => s.trim()).filter(Boolean);
-      const hay = (r.title + ' ' + (r.ingredients || []).map(i => i.name).join(' ')).toLowerCase();
+      const hay = (r.title + ' ' + rCats.join(' ') + ' ' + (r.ingredients || []).map(i => i.name).join(' ')).toLowerCase();
       return terms.every(term => hay.includes(term));
     }
     return true;
@@ -541,6 +664,7 @@ window.renderRecipes = () => {
   empty.classList.add('hidden');
   grid.innerHTML = list.map(r => {
     const posY = r.coverPosY ?? 50;
+    const rCats = getRecipeCategories(r);
     return `
       <article onclick="openRecipeDetail('${r.id}')" class="bg-white rounded-2xl overflow-hidden border border-stone-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col">
         <div class="h-44 bg-sand relative overflow-hidden">
@@ -549,7 +673,10 @@ window.renderRecipes = () => {
               <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 11h16M6 11v6a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-6M9 7V5M15 7V5"/></svg>
             </div>
           `}
-          <span class="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-xs text-[11px] font-semibold px-2.5 py-0.5 rounded-full text-ink">${r.category || 'Varios'}</span>
+          <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1 max-w-[90%]">
+            ${rCats.slice(0, 2).map(c => `<span class="bg-white/95 backdrop-blur-xs text-[10px] font-semibold px-2.5 py-0.5 rounded-full text-ink shadow-xs">${capFirst(c)}</span>`).join('')}
+            ${rCats.length > 2 ? `<span class="bg-white/95 backdrop-blur-xs text-[10px] font-semibold px-2 py-0.5 rounded-full text-ink-muted">+${rCats.length - 2}</span>` : ''}
+          </div>
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
           <div>
@@ -594,6 +721,7 @@ window.renderRecipeDetail = (id) => {
   const ratio = (state.scaleServings || r.servings || 2) / (r.servings || 2);
   const container = document.getElementById('view-detail');
   const coverPosY = r.coverPosY ?? 50;
+  const rCats = getRecipeCategories(r);
 
   container.innerHTML = `
     <div class="flex items-center justify-between gap-2 no-print">
@@ -619,7 +747,7 @@ window.renderRecipeDetail = (id) => {
         ` : ''}
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="bg-terracotta-light text-terracotta font-semibold px-3 py-1 rounded-full">${r.category || 'Varios'}</span>
+          ${rCats.map(c => `<span class="bg-terracotta-light text-terracotta font-semibold px-3 py-1 rounded-full">${capFirst(c)}</span>`).join('')}
           ${(r.tags || []).map(t => `<span class="bg-sand text-ink-muted px-2.5 py-1 rounded-full">${capFirst(t)}</span>`).join('')}
           <span class="text-ink-soft ml-auto no-print">Subida por <strong>${r.createdBy?.name || r.createdBy?.email}</strong></span>
         </div>
@@ -970,6 +1098,39 @@ function renderStepRowHTML(s = {}) {
   `;
 }
 
+window.updateCatsDropdownSummary = () => {
+  const checked = [...document.querySelectorAll('.f-cat-cb:checked')].map(cb => cb.value);
+  const lbl = document.getElementById('f-cats-btn-label');
+  if (lbl) lbl.textContent = checked.length ? checked.join(', ') : 'Seleccionar categorías...';
+};
+
+window.addNewCustomCategory = async () => {
+  const input = document.getElementById('new-cat-input');
+  const raw = (input?.value || '').trim();
+  if (!raw) return;
+  const clean = capFirst(raw);
+  state.customCategories = [...new Set([...(state.customCategories || []), clean])];
+  state.hiddenCategories = (state.hiddenCategories || []).filter(c => c.toLowerCase() !== clean.toLowerCase());
+  await setDoc(doc(db, 'shared', 'categories'), {
+    custom: state.customCategories,
+    hidden: state.hiddenCategories
+  }).catch(() => {});
+  populateFilterDropdowns();
+  renderSettingsLists();
+
+  const listEl = document.getElementById('f-cats-checkboxes');
+  if (listEl && ![...listEl.querySelectorAll('.f-cat-cb')].some(cb => cb.value.toLowerCase() === clean.toLowerCase())) {
+    listEl.insertAdjacentHTML('beforeend', `
+      <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-paper text-xs cursor-pointer min-w-0">
+        <input type="checkbox" value="${clean}" checked onchange="updateCatsDropdownSummary()" class="f-cat-cb accent-terracotta w-4 h-4 shrink-0" />
+        <span class="truncate leading-tight">${clean}</span>
+      </label>
+    `);
+  }
+  input.value = '';
+  updateCatsDropdownSummary();
+};
+
 window.updateTagsDropdownSummary = () => {
   const checked = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => cb.value);
   const lbl = document.getElementById('f-tags-btn-label');
@@ -1006,6 +1167,7 @@ window.addNewCustomTag = async () => {
 function buildRecipeFormFieldsHTML(r) {
   const ings = r?.ingredients || [{ qty: '', unit: 'Unidades', name: '' }];
   const steps = r?.steps || [{ text: '', image: '', posY: 50 }];
+  const selectedCats = r ? getRecipeCategories(r) : ['Comida'];
   const selectedTags = (r?.tags || []).map(capFirst);
   const allTags = getAllTags();
   const allCats = getAllCategories();
@@ -1026,25 +1188,41 @@ function buildRecipeFormFieldsHTML(r) {
         <input id="f-source-url" type="url" placeholder="https://www.instagram.com/reel/..." value="${r?.sourceUrl || ''}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs" />
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <div>
-          <label class="text-xs font-semibold block mb-1">Categoría</label>
-          <select id="f-cat" class="w-full bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs">
-            ${allCats.map(c => `<option ${r?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-          </select>
-        </div>
+      <div class="grid grid-cols-2 gap-2">
         <div>
           <label class="text-xs font-semibold block mb-1">Tiempo (hh : mm)</label>
           <div class="flex items-center gap-1 bg-white border border-stone-200 rounded-xl px-2 py-1.5">
-            <input id="f-hours" type="number" min="0" max="24" onchange="normalizeTimeInputs()" value="${String(initHours).padStart(2, '0')}" class="w-9 text-center text-xs font-semibold focus:outline-none" />
+            <input id="f-hours" type="number" min="0" max="24" onchange="normalizeTimeInputs()" value="${String(initHours).padStart(2, '0')}" class="w-10 text-center text-xs font-semibold focus:outline-none" />
             <span class="text-[11px] font-bold text-ink-soft">h</span>
-            <input id="f-mins" type="number" min="0" max="59" onchange="normalizeTimeInputs()" value="${String(initMins).padStart(2, '0')}" class="w-9 text-center text-xs font-semibold focus:outline-none" />
+            <input id="f-mins" type="number" min="0" max="59" onchange="normalizeTimeInputs()" value="${String(initMins).padStart(2, '0')}" class="w-10 text-center text-xs font-semibold focus:outline-none" />
             <span class="text-[11px] font-bold text-ink-soft">m</span>
           </div>
         </div>
         <div>
           <label class="text-xs font-semibold block mb-1">Raciones</label>
           <input id="f-servings" type="number" min="1" value="${r?.servings || 2}" class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs" />
+        </div>
+      </div>
+
+      <div class="relative">
+        <label class="text-xs font-semibold block mb-1">Categorías (puedes marcar varias, ej: Postre y Desayuno)</label>
+        <button type="button" id="f-cats-btn" onclick="document.getElementById('f-cats-dropdown').classList.toggle('hidden')" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs text-left flex items-center justify-between">
+          <span id="f-cats-btn-label" class="truncate text-ink">${selectedCats.length ? selectedCats.join(', ') : 'Seleccionar categorías...'}</span>
+          <span class="text-ink-soft ml-2">▾</span>
+        </button>
+        <div id="f-cats-dropdown" class="hidden mt-1.5 bg-white border border-stone-200 rounded-2xl p-2.5 shadow-lg space-y-2">
+          <div id="f-cats-checkboxes" class="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto">
+            ${allCats.map(c => `
+              <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-paper text-xs cursor-pointer min-w-0">
+                <input type="checkbox" value="${c}" onchange="updateCatsDropdownSummary()" class="f-cat-cb accent-terracotta w-4 h-4 shrink-0" ${selectedCats.some(sc => sc.toLowerCase() === c.toLowerCase()) ? 'checked' : ''} />
+                <span class="truncate leading-tight">${c}</span>
+              </label>
+            `).join('')}
+          </div>
+          <div class="flex gap-1.5 pt-1.5 border-t border-stone-100">
+            <input id="new-cat-input" type="text" autocapitalize="sentences" placeholder="Nueva categoría..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none" />
+            <button type="button" onclick="addNewCustomCategory()" class="bg-terracotta text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">+ Añadir</button>
+          </div>
         </div>
       </div>
 
@@ -1158,6 +1336,8 @@ window.saveRecipeForm = async (e, editId) => {
       if (text || image) steps.push({ text, image, posY });
     }
 
+    const categoriesPicked = [...document.querySelectorAll('.f-cat-cb:checked')].map(cb => capFirst(cb.value));
+    const categories = categoriesPicked.length ? categoriesPicked : ['Varios'];
     const tags = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => capFirst(cb.value));
     const sourceUrl = (document.getElementById('f-source-url')?.value || '').trim();
     const hVal = Math.max(0, parseInt(document.getElementById('f-hours').value, 10) || 0);
@@ -1167,7 +1347,8 @@ window.saveRecipeForm = async (e, editId) => {
     const payload = {
       title: capFirst(document.getElementById('f-title').value.trim()),
       sourceUrl,
-      category: document.getElementById('f-cat').value,
+      categories,
+      category: categories[0],
       prepTime,
       servings: parseInt(document.getElementById('f-servings').value) || 2,
       tags,
@@ -1183,6 +1364,9 @@ window.saveRecipeForm = async (e, editId) => {
       if (prev.title !== payload.title) changes.push({ field: 'Título', before: prev.title, after: payload.title });
       if (prev.servings !== payload.servings) changes.push({ field: 'Raciones', before: prev.servings, after: payload.servings });
       if (prev.prepTime !== payload.prepTime) changes.push({ field: 'Tiempo', before: formatDuration(prev.prepTime), after: formatDuration(payload.prepTime) });
+      const prevCatsStr = getRecipeCategories(prev).join(', ');
+      const nextCatsStr = categories.join(', ');
+      if (prevCatsStr !== nextCatsStr) changes.push({ field: 'Categorías', before: prevCatsStr, after: nextCatsStr });
       if (JSON.stringify(prev.ingredients) !== JSON.stringify(payload.ingredients)) {
         changes.push({
           field: 'Ingredientes',
@@ -1330,12 +1514,12 @@ window.runAIImport = async () => {
 
     const prompt = `Eres un chef y asistente de cocina experto. Analiza estas ${capturedFrames.length} capturas secuenciales (numeradas del 0 al ${capturedFrames.length - 1}) de un vídeo de receta y extrae la receta completa en español.
 Usa exclusivamente estas unidades: Unidades, g, Cuchara, Cucharita, Vaso, Taza. Puedes usar fracciones como "1/2" si aplica.
-Usa exclusivamente una de estas categorías: ${getAllCategories().join(', ')}.
+Usa una o varias categorías de esta lista en "categories": ${getAllCategories().join(', ')}.
 Usa exclusivamente etiquetas de esta lista: ${getAllTags().join(', ')}.
 Para cada paso indica en "frameIndex" el número de captura (0 a ${capturedFrames.length - 1}) que mejor ilustra ese paso, y en "coverIndex" el número de captura del plato terminado.
 Si solo se ven ingredientes escritos y no todos los pasos, deduce y redacta los pasos completos y lógicos.
-Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
-{"title":"","category":"Comidas","prepTime":25,"servings":2,"tags":["Carne"],"coverIndex":${Math.max(0, capturedFrames.length - 1)},"ingredients":[{"qty":"200","unit":"g","name":"Ingrediente"}],"steps":[{"text":"Paso 1","frameIndex":0}]}`;
+Devuelve ÚNICAMENTE JSON puro (sin bloques markdown json) con esta estructura:
+{"title":"","categories":["Comida"],"prepTime":25,"servings":2,"tags":["Carne"],"coverIndex":${Math.max(0, capturedFrames.length - 1)},"ingredients":[{"qty":"200","unit":"g","name":"Ingrediente"}],"steps":[{"text":"Paso 1","frameIndex":0}]}`;
 
     parts.push({ text: prompt });
 
@@ -1353,7 +1537,13 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
     const data = JSON.parse(raw);
 
     document.getElementById('f-title').value = capFirst(data.title || '');
-    if (getAllCategories().includes(data.category)) document.getElementById('f-cat').value = data.category;
+    const aiCatsRaw = Array.isArray(data.categories) ? data.categories : (data.category ? [data.category] : []);
+    const aiCats = aiCatsRaw.map(c => c.toLowerCase());
+    document.querySelectorAll('.f-cat-cb').forEach(cb => {
+      cb.checked = aiCats.includes(cb.value.toLowerCase());
+    });
+    updateCatsDropdownSummary();
+
     const totalMins = parseInt(data.prepTime, 10) || 25;
     document.getElementById('f-hours').value = String(Math.floor(totalMins / 60)).padStart(2, '0');
     document.getElementById('f-mins').value = String(totalMins % 60).padStart(2, '0');
@@ -1402,7 +1592,7 @@ Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
   }
 };
 
-// HOGAR / BÁSICOS RECURRENTES
+// HOGAR / BÁSICOS RECURRENTES (SOLO NOMBRE, PASILLO Y SUPERMERCADO; EDITABLE)
 window.renderEssentials = () => {
   const container = document.getElementById('essentials-list-container');
   if (!container) return;
@@ -1411,28 +1601,84 @@ window.renderEssentials = () => {
     return;
   }
 
-  container.innerHTML = state.essentials.map((item, idx) => `
-    <div class="bg-white p-3.5 rounded-2xl border border-stone-200/80 flex items-center justify-between gap-2 min-w-0">
-      <div class="min-w-0 flex-1">
-        <p class="text-sm font-semibold text-ink truncate">${capFirst(item.name)}</p>
-        <span class="text-xs text-ink-muted">${item.qty || '1'} ${capFirst(item.unit || 'Unidades')}</span>
+  container.innerHTML = state.essentials.map((item, idx) => {
+    const aisle = capFirst(item.aisle || 'General');
+    const store = capFirst(item.store || 'General');
+    return `
+      <div class="bg-white p-3.5 rounded-2xl border border-stone-200/80 flex items-center justify-between gap-2 min-w-0">
+        <div class="min-w-0 flex-1 space-y-1">
+          <p class="text-sm font-semibold text-ink truncate">${capFirst(item.name)}</p>
+          <div class="flex flex-wrap gap-1.5 text-[10px]">
+            <span class="bg-sand text-ink-muted font-semibold px-2 py-0.5 rounded-md">${aisle}</span>
+            <span class="bg-terracotta-light text-terracotta font-semibold px-2 py-0.5 rounded-md">${store}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="openEditEssentialModal(${idx})" title="Editar" class="w-8 h-8 rounded-xl text-ink-muted hover:text-ink hover:bg-sand flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button type="button" onclick="deleteEssentialItem(${idx})" title="Eliminar" class="w-8 h-8 rounded-xl text-ink-soft hover:text-red-600 hover:bg-red-50 flex items-center justify-center">✕</button>
+        </div>
       </div>
-      <button type="button" onclick="deleteEssentialItem(${idx})" class="w-8 h-8 rounded-xl text-ink-soft hover:text-red-600 hover:bg-red-50 flex items-center justify-center shrink-0">✕</button>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 };
 
 window.addEssentialItem = async (e) => {
   e.preventDefault();
   const name = capFirst(document.getElementById('ess-name').value.trim());
-  const qty = document.getElementById('ess-qty').value.trim() || '1';
-  const unit = capFirst(document.getElementById('ess-unit').value || 'Unidades');
+  const aisle = capFirst(document.getElementById('ess-aisle').value || 'General');
+  const store = capFirst(document.getElementById('ess-store').value || 'General');
   if (!name) return;
-  const next = [...state.essentials, { name, qty, unit }];
+  const next = [...state.essentials, { name, aisle, store }];
   await setDoc(doc(db, 'shared', 'essentials'), { items: next });
   document.getElementById('ess-name').value = '';
-  document.getElementById('ess-qty').value = '';
   showToast(`"${name}" guardado en Hogar`);
+};
+
+window.openEditEssentialModal = (idx) => {
+  const item = state.essentials[idx];
+  if (!item) return;
+  openModal(`
+    <div class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-stone-200/70 shrink-0">
+      <h3 class="font-editorial text-xl font-semibold">Editar artículo de Hogar</h3>
+      <button type="button" onclick="closeModal()" class="text-xl text-ink-muted w-8 h-8 flex items-center justify-center">✕</button>
+    </div>
+    <form id="edit-ess-form" onsubmit="saveEditEssential(event, ${idx})" class="flex-1 overflow-y-auto px-5 py-4 space-y-3 text-sm">
+      <div>
+        <label class="text-xs font-semibold block mb-1">Nombre *</label>
+        <input id="edit-ess-name" required autocapitalize="sentences" value="${capFirst(item.name || '')}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <div>
+        <label class="text-xs font-semibold block mb-1">Pasillo</label>
+        <select id="edit-ess-aisle" onchange="handleAisleSelectChange(this)" class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-semibold aisle-select">
+          ${buildAisleOptionsHTML(item.aisle || 'General')}
+        </select>
+      </div>
+      <div>
+        <label class="text-xs font-semibold block mb-1">Supermercado</label>
+        <select id="edit-ess-store" onchange="handleStoreSelectChange(this)" class="w-full bg-white border border-stone-200 rounded-xl px-2.5 py-2 text-xs font-semibold store-select">
+          ${buildStoreOptionsHTML(item.store || 'General')}
+        </select>
+      </div>
+    </form>
+    <div class="px-5 py-3.5 bg-white border-t border-stone-200 shrink-0">
+      <button type="submit" form="edit-ess-form" class="w-full bg-ink text-white font-semibold py-3 rounded-xl text-sm">Guardar cambios</button>
+    </div>
+  `);
+};
+
+window.saveEditEssential = async (e, idx) => {
+  e.preventDefault();
+  const next = [...state.essentials];
+  next[idx] = {
+    name: capFirst(document.getElementById('edit-ess-name').value.trim()),
+    aisle: capFirst(document.getElementById('edit-ess-aisle').value || 'General'),
+    store: capFirst(document.getElementById('edit-ess-store').value || 'General')
+  };
+  await setDoc(doc(db, 'shared', 'essentials'), { items: next });
+  closeModal();
+  showToast('Artículo actualizado');
 };
 
 window.deleteEssentialItem = async (idx) => {
@@ -1453,8 +1699,10 @@ window.openEssentialsShopModal = () => {
   if (!state.essentials.length) return showToast('Añade primero productos en Hogar');
   window.essentialsDraftList = state.essentials.map(item => ({
     name: capFirst(item.name),
-    qty: item.qty || '1',
-    unit: capFirst(item.unit || 'Unidades')
+    qty: '1',
+    unit: 'Unidades',
+    aisle: capFirst(item.aisle || 'General'),
+    store: capFirst(item.store || 'General')
   }));
 
   openModal(`
@@ -1463,7 +1711,7 @@ window.openEssentialsShopModal = () => {
       <button type="button" onclick="closeModal()" class="text-xl text-ink-muted w-8 h-8 flex items-center justify-center">✕</button>
     </div>
     <div class="flex-1 overflow-y-auto px-5 py-3 space-y-2">
-      <p class="text-xs text-ink-muted mb-2">Marca lo que necesitéis reponer y ajusta cantidades si quieres:</p>
+      <p class="text-xs text-ink-muted mb-2">Marca lo que necesitéis reponer y pon ahora la cantidad y unidad:</p>
       ${window.essentialsDraftList.map((item, idx) => {
         const already = state.shopping.some(s => s.name.toLowerCase() === item.name.toLowerCase() && !s.checked);
         return `
@@ -1481,6 +1729,10 @@ window.openEssentialsShopModal = () => {
                 ${buildUnitOptionsHTML(item.unit)}
               </select>
             </div>
+            <div class="flex items-center gap-1.5 pl-6 text-[10px]">
+              <span class="bg-sand text-ink-muted font-semibold px-2 py-0.5 rounded-md">${item.aisle}</span>
+              <span class="bg-terracotta-light text-terracotta font-semibold px-2 py-0.5 rounded-md">${item.store}</span>
+            </div>
           </div>
         `;
       }).join('')}
@@ -1494,15 +1746,20 @@ window.openEssentialsShopModal = () => {
 window.confirmEssentialsShop = async () => {
   const picks = [...document.querySelectorAll('.ess-pick:checked')].map(el => parseInt(el.dataset.eidx));
   if (!picks.length) return showToast('Marca al menos un producto');
+  let maxOrder = state.shopping.reduce((m, i) => Math.max(m, i.order || 0), 0);
   for (const idx of picks) {
     const item = window.essentialsDraftList[idx];
     const mem = getRememberedPrice(item.name);
+    maxOrder++;
     await addDoc(collection(db, 'shopping'), {
       name: capFirst(item.name),
       qty: item.qty || '1',
       unit: capFirst(item.unit || 'Unidades'),
+      aisle: capFirst(item.aisle || 'General'),
+      store: capFirst(item.store || 'General'),
       price: mem.price,
       priceMode: mem.priceMode,
+      order: maxOrder,
       checked: false
     });
   }
@@ -1511,7 +1768,6 @@ window.confirmEssentialsShop = async () => {
   showToast(`${picks.length} básicos añadidos a la lista de la compra`);
 };
 
-// CONVERSIÓN INTELIGENTE A "UNIDADES" PARA LA COMPRA
 function normalizeShoppingUnitAndQty(rawQty, rawUnit, ratio = 1) {
   const uLower = (rawUnit || '').toLowerCase().trim();
   if (uLower === 'g' || uLower === 'gr' || uLower === 'gramos') {
@@ -1535,7 +1791,7 @@ window.openSendToShopModal = (recipeId) => {
   const ratio = (state.scaleServings || r.servings || 2) / (r.servings || 2);
   window.singleShopDraft = (r.ingredients || []).map(ing => {
     const norm = normalizeShoppingUnitAndQty(ing.qty, ing.unit, ratio);
-    return { name: capFirst(ing.name), qty: norm.qty, unit: norm.unit };
+    return { name: capFirst(ing.name), qty: norm.qty, unit: norm.unit, aisle: 'General', store: 'General' };
   });
 
   openModal(`
@@ -1574,15 +1830,20 @@ window.openSendToShopModal = (recipeId) => {
 
 window.confirmSendToShop = async () => {
   const picks = [...document.querySelectorAll('.shop-pick:checked')].map(el => parseInt(el.dataset.idx));
+  let maxOrder = state.shopping.reduce((m, i) => Math.max(m, i.order || 0), 0);
   for (const idx of picks) {
     const item = window.singleShopDraft[idx];
     const mem = getRememberedPrice(item.name);
+    maxOrder++;
     await addDoc(collection(db, 'shopping'), {
       name: capFirst(item.name),
       qty: item.qty || '1',
       unit: capFirst(item.unit || 'Unidades'),
+      aisle: capFirst(item.aisle || 'General'),
+      store: capFirst(item.store || 'General'),
       price: mem.price,
       priceMode: mem.priceMode,
+      order: maxOrder,
       checked: false
     });
   }
@@ -1590,7 +1851,65 @@ window.confirmSendToShop = async () => {
   showToast(`${picks.length} productos añadidos a la compra`);
 };
 
-// LISTA DE LA COMPRA
+// LISTA DE LA COMPRA (ORDENABLE, EDITABLE Y SEPARADA POR SUPERMERCADO SI HAY > 1)
+function sortShoppingItems(items, mode) {
+  const arr = [...items];
+  if (mode === 'az') {
+    arr.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  } else if (mode === 'za') {
+    arr.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
+  } else if (mode === 'aisle') {
+    arr.sort((a, b) => {
+      const aAisle = capFirst(a.aisle || 'General');
+      const bAisle = capFirst(b.aisle || 'General');
+      const cmp = aAisle.localeCompare(bAisle);
+      return cmp !== 0 ? cmp : (a.name || '').localeCompare(b.name || '');
+    });
+  } else {
+    arr.sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || (a.name || '').localeCompare(b.name || ''));
+  }
+  return arr;
+}
+
+function renderShoppingItemCard(item, idx, groupItems, sortMode) {
+  const isManual = sortMode === 'manual';
+  const aisle = capFirst(item.aisle || 'General');
+  const store = capFirst(item.store || 'General');
+  return `
+    <div class="bg-white p-3.5 rounded-2xl border border-stone-200/80 space-y-2.5 ${item.checked ? 'opacity-60' : ''}">
+      <div class="flex items-center justify-between gap-2 min-w-0">
+        <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
+          <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShopItem('${item.id}', ${!item.checked})" class="w-5 h-5 accent-sage shrink-0" />
+          <div class="min-w-0">
+            <span class="text-sm font-semibold block truncate ${item.checked ? 'line-through' : ''}">${capFirst(item.name)}</span>
+            <div class="flex flex-wrap gap-1 mt-0.5 text-[10px]">
+              <span class="bg-sand text-ink-muted font-semibold px-1.5 py-0.5 rounded">${aisle}</span>
+              ${store !== 'General' ? `<span class="bg-terracotta-light text-terracotta font-semibold px-1.5 py-0.5 rounded">${store}</span>` : ''}
+            </div>
+          </div>
+        </label>
+        <div class="flex items-center gap-0.5 shrink-0">
+          ${isManual && idx > 0 ? `<button type="button" onclick="moveShoppingItem('${item.id}', '${groupItems[idx-1].id}')" title="Subir" class="w-7 h-7 rounded-lg text-ink-muted hover:bg-sand text-xs flex items-center justify-center">▲</button>` : ''}
+          ${isManual && idx < groupItems.length - 1 ? `<button type="button" onclick="moveShoppingItem('${item.id}', '${groupItems[idx+1].id}')" title="Bajar" class="w-7 h-7 rounded-lg text-ink-muted hover:bg-sand text-xs flex items-center justify-center">▼</button>` : ''}
+          <button type="button" onclick="openEditShopItemModal('${item.id}')" title="Editar producto" class="w-7 h-7 rounded-lg text-ink-muted hover:text-ink hover:bg-sand flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+          <button type="button" onclick="deleteShopItem('${item.id}')" title="Borrar" class="w-7 h-7 rounded-lg text-ink-soft hover:text-red-600 hover:bg-red-50 flex items-center justify-center">✕</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 pl-7 min-w-0">
+        <input type="text" value="${item.qty ?? 1}" onchange="updateShopQty('${item.id}', this.value)" class="w-14 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs text-center font-semibold shrink-0" />
+        <select onchange="handleUnitSelectChange(this); updateShopUnit('${item.id}', this.value)" class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs font-medium unit-select">
+          ${buildUnitOptionsHTML(item.unit || 'Unidades')}
+        </select>
+        <input type="number" step="0.05" value="${item.price ?? 0}" onchange="updateShopPrice('${item.id}', '${item.name.replace(/'/g, "\\'")}', this.value, '${item.priceMode || 'ud'}')" class="w-16 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs text-right font-semibold shrink-0" />
+        <button onclick="toggleShopPriceMode('${item.id}', '${item.name.replace(/'/g, "\\'")}', ${item.price ?? 0}, '${item.priceMode || 'ud'}')" class="text-[11px] font-semibold bg-sand px-2 py-1 rounded-lg shrink-0">€/${item.priceMode || 'ud'}</button>
+      </div>
+    </div>
+  `;
+}
+
 window.renderShopping = () => {
   const pendingCount = state.shopping.filter(i => !i.checked).length;
   ['cart-badge-desk', 'cart-badge-mob'].forEach(id => {
@@ -1598,6 +1917,9 @@ window.renderShopping = () => {
     b.textContent = pendingCount;
     b.classList.toggle('hidden', pendingCount === 0);
   });
+
+  const sortSel = document.getElementById('shop-sort-select');
+  if (sortSel) sortSel.value = state.shoppingSort || 'manual';
 
   let total = 0, inCart = 0;
   state.shopping.forEach(item => {
@@ -1621,26 +1943,111 @@ window.renderShopping = () => {
     return;
   }
 
-  container.innerHTML = state.shopping.map(item => `
-    <div class="bg-white p-3.5 rounded-2xl border border-stone-200/80 space-y-2.5 ${item.checked ? 'opacity-60' : ''}">
-      <div class="flex items-center justify-between gap-2 min-w-0">
-        <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
-          <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShopItem('${item.id}', ${!item.checked})" class="w-5 h-5 accent-sage shrink-0" />
-          <span class="text-sm font-semibold truncate ${item.checked ? 'line-through' : ''}">${capFirst(item.name)}</span>
-        </label>
-        <button onclick="deleteShopItem('${item.id}')" class="w-7 h-7 rounded-lg text-ink-soft hover:text-red-600 hover:bg-red-50 flex items-center justify-center shrink-0">✕</button>
-      </div>
+  const sortMode = state.shoppingSort || 'manual';
 
-      <div class="flex items-center gap-1.5 pl-7 min-w-0">
-        <input type="text" value="${item.qty ?? 1}" onchange="updateShopQty('${item.id}', this.value)" class="w-14 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs text-center font-semibold shrink-0" />
-        <select onchange="handleUnitSelectChange(this); updateShopUnit('${item.id}', this.value)" class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs font-medium unit-select">
-          ${buildUnitOptionsHTML(item.unit || 'Unidades')}
-        </select>
-        <input type="number" step="0.05" value="${item.price ?? 0}" onchange="updateShopPrice('${item.id}', '${item.name.replace(/'/g, "\\'")}', this.value, '${item.priceMode || 'ud'}')" class="w-16 bg-paper border border-stone-200 rounded-lg px-1.5 py-1 text-xs text-right font-semibold shrink-0" />
-        <button onclick="toggleShopPriceMode('${item.id}', '${item.name.replace(/'/g, "\\'")}', ${item.price ?? 0}, '${item.priceMode || 'ud'}')" class="text-[11px] font-semibold bg-sand px-2 py-1 rounded-lg shrink-0">€/${item.priceMode || 'ud'}</button>
-      </div>
+  // Agrupar por supermercado; si hay más de 1 supermercado distinto, mostrar secciones separadas automáticamente
+  const storeGroups = {};
+  state.shopping.forEach(item => {
+    const s = capFirst(item.store || 'General');
+    if (!storeGroups[s]) storeGroups[s] = [];
+    storeGroups[s].push(item);
+  });
+  const storeNames = Object.keys(storeGroups).sort((a, b) => a.localeCompare(b));
+
+  if (storeNames.length > 1) {
+    container.innerHTML = storeNames.map(storeName => {
+      const sortedGroup = sortShoppingItems(storeGroups[storeName], sortMode);
+      return `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1 pt-2">
+            <h3 class="font-editorial text-lg font-semibold text-terracotta flex items-center gap-1.5">
+              <span>${storeName}</span>
+            </h3>
+            <span class="text-[11px] font-semibold text-ink-soft">${sortedGroup.length} ${sortedGroup.length === 1 ? 'artículo' : 'artículos'}</span>
+          </div>
+          <div class="space-y-2.5">
+            ${sortedGroup.map((item, idx) => renderShoppingItemCard(item, idx, sortedGroup, sortMode)).join('')}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    const sorted = sortShoppingItems(state.shopping, sortMode);
+    container.innerHTML = sorted.map((item, idx) => renderShoppingItemCard(item, idx, sorted, sortMode)).join('');
+  }
+};
+
+window.moveShoppingItem = async (idA, idB) => {
+  const sorted = sortShoppingItems(state.shopping, 'manual');
+  // Asegurar índices secuenciales claros antes de intercambiar
+  const updates = {};
+  sorted.forEach((it, idx) => { updates[it.id] = idx; });
+  const ordA = updates[idA];
+  const ordB = updates[idB];
+  if (ordA === undefined || ordB === undefined) return;
+  await Promise.all([
+    updateDoc(doc(db, 'shopping', idA), { order: ordB }),
+    updateDoc(doc(db, 'shopping', idB), { order: ordA })
+  ]);
+};
+
+window.openEditShopItemModal = (id) => {
+  const item = state.shopping.find(i => i.id === id);
+  if (!item) return;
+  openModal(`
+    <div class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-stone-200/70 shrink-0">
+      <h3 class="font-editorial text-xl font-semibold">Editar producto</h3>
+      <button type="button" onclick="closeModal()" class="text-xl text-ink-muted w-8 h-8 flex items-center justify-center">✕</button>
     </div>
-  `).join('');
+    <form id="edit-shop-form" onsubmit="saveEditShopItem(event, '${item.id}')" class="flex-1 overflow-y-auto px-5 py-4 space-y-3 text-sm">
+      <div>
+        <label class="text-xs font-semibold block mb-1">Nombre *</label>
+        <input id="edit-shop-name" required autocapitalize="sentences" value="${capFirst(item.name || '')}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-semibold block mb-1">Cantidad</label>
+          <input id="edit-shop-qty" type="text" value="${item.qty ?? 1}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs text-center font-semibold" />
+        </div>
+        <div>
+          <label class="text-xs font-semibold block mb-1">Unidad</label>
+          <select id="edit-shop-unit" onchange="handleUnitSelectChange(this)" class="w-full bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold unit-select">
+            ${buildUnitOptionsHTML(item.unit || 'Unidades')}
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="text-xs font-semibold block mb-1">Pasillo</label>
+          <select id="edit-shop-aisle" onchange="handleAisleSelectChange(this)" class="w-full bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold aisle-select">
+            ${buildAisleOptionsHTML(item.aisle || 'General')}
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-semibold block mb-1">Supermercado</label>
+          <select id="edit-shop-store" onchange="handleStoreSelectChange(this)" class="w-full bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs font-semibold store-select">
+            ${buildStoreOptionsHTML(item.store || 'General')}
+          </select>
+        </div>
+      </div>
+    </form>
+    <div class="px-5 py-3.5 bg-white border-t border-stone-200 shrink-0">
+      <button type="submit" form="edit-shop-form" class="w-full bg-ink text-white font-semibold py-3 rounded-xl text-sm">Guardar cambios</button>
+    </div>
+  `);
+};
+
+window.saveEditShopItem = async (e, id) => {
+  e.preventDefault();
+  await updateDoc(doc(db, 'shopping', id), {
+    name: capFirst(document.getElementById('edit-shop-name').value.trim()),
+    qty: document.getElementById('edit-shop-qty').value.trim() || '1',
+    unit: capFirst(document.getElementById('edit-shop-unit').value || 'Unidades'),
+    aisle: capFirst(document.getElementById('edit-shop-aisle').value || 'General'),
+    store: capFirst(document.getElementById('edit-shop-store').value || 'General')
+  });
+  closeModal();
+  showToast('Producto actualizado');
 };
 
 window.addManualShoppingItem = async (e) => {
@@ -1648,8 +2055,17 @@ window.addManualShoppingItem = async (e) => {
   const name = capFirst(document.getElementById('manual-shop-name').value.trim());
   const qty = document.getElementById('manual-shop-qty').value.trim() || '1';
   const unit = capFirst(document.getElementById('manual-shop-unit').value || 'Unidades');
+  const aisle = capFirst(document.getElementById('manual-shop-aisle').value || 'General');
+  const store = capFirst(document.getElementById('manual-shop-store').value || 'General');
   const mem = getRememberedPrice(name);
-  await addDoc(collection(db, 'shopping'), { name, qty, unit, price: mem.price, priceMode: mem.priceMode, checked: false });
+  const maxOrder = state.shopping.reduce((m, i) => Math.max(m, i.order || 0), 0);
+  await addDoc(collection(db, 'shopping'), {
+    name, qty, unit, aisle, store,
+    price: mem.price,
+    priceMode: mem.priceMode,
+    order: maxOrder + 1,
+    checked: false
+  });
   document.getElementById('manual-shop-name').value = '';
   document.getElementById('manual-shop-qty').value = '';
 };
@@ -1677,9 +2093,21 @@ window.toggleShopPriceMode = async (id, name, price, currentMode) => {
 
 window.deleteShopItem = (id) => deleteDoc(doc(db, 'shopping', id));
 window.clearCheckedShopping = async () => {
-  for (const item of state.shopping.filter(i => i.checked)) {
+  const checkedItems = state.shopping.filter(i => i.checked);
+  if (!checkedItems.length) return showToast('No hay productos tachados');
+  for (const item of checkedItems) {
     await deleteDoc(doc(db, 'shopping', item.id));
   }
+  showToast('Productos tachados eliminados');
+};
+
+window.clearAllShopping = async () => {
+  if (!state.shopping.length) return showToast('La lista ya está vacía');
+  if (!confirm('¿Borrar TODOS los productos de la lista de la compra?')) return;
+  for (const item of [...state.shopping]) {
+    await deleteDoc(doc(db, 'shopping', item.id));
+  }
+  showToast('Lista de la compra vaciada');
 };
 
 // MENÚ SEMANAL
@@ -1765,18 +2193,67 @@ window.renderPlanner = () => {
 };
 
 window.pickerAssignee = 'both';
+window.pickerShowAll = false;
+window.pickerContext = { day: '', mealKey: '', slotLabel: '' };
+
+window.renderSlotPickerList = () => {
+  const listEl = document.getElementById('slot-picker-list');
+  if (!listEl) return;
+  const { day, mealKey, slotLabel } = window.pickerContext;
+  const queryText = (document.getElementById('slot-picker-search')?.value || '').toLowerCase().trim();
+
+  const matching = state.recipes.filter(r => {
+    const inCategory = window.pickerShowAll || recipeMatchesMealSlot(r, slotLabel);
+    if (!inCategory) return false;
+    if (queryText) {
+      const hay = (r.title + ' ' + getRecipeCategories(r).join(' ') + ' ' + (r.tags || []).join(' ')).toLowerCase();
+      return hay.includes(queryText);
+    }
+    return true;
+  });
+
+  if (!matching.length) {
+    listEl.innerHTML = `
+      <div class="text-center py-6 px-3 bg-white rounded-xl border border-stone-200/70 space-y-2">
+        <p class="text-xs text-ink-muted">${queryText ? 'No hay recetas que coincidan con tu búsqueda.' : `Aún no tienes recetas con la categoría "${slotLabel}".`}</p>
+        ${!window.pickerShowAll ? `<button type="button" onclick="toggleSlotPickerShowAll()" class="text-xs font-semibold text-terracotta hover:underline">Ver todas las recetas</button>` : ''}
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = matching.map(r => `
+    <button type="button" onclick="addPlannerEntry('${day}','${mealKey}','${r.id}', window.pickerAssignee)" class="w-full text-left p-3 rounded-xl bg-white border border-stone-200 hover:border-terracotta flex justify-between items-center gap-2 transition">
+      <span class="font-semibold text-sm truncate">${capFirst(r.title)}</span>
+      <span class="text-[11px] text-ink-muted shrink-0 truncate max-w-[45%]">${getRecipeCategories(r).join(', ')}</span>
+    </button>
+  `).join('');
+};
+
+window.toggleSlotPickerShowAll = () => {
+  window.pickerShowAll = !window.pickerShowAll;
+  const btn = document.getElementById('btn-toggle-picker-all');
+  if (btn) {
+    btn.textContent = window.pickerShowAll ? `Solo ${window.pickerContext.slotLabel}` : 'Ver todas';
+  }
+  renderSlotPickerList();
+};
+
 window.openSlotPicker = (day, mealKey, defaultAssignee = 'both') => {
   const people = getPeopleInfo();
   const daySlots = state.planner.days?.[day] || {};
   const entries = normalizeSlotEntries(daySlots[mealKey]);
   const hasMe = entries.some(e => e.for === people.myEmail);
   const hasPartner = entries.some(e => e.for === people.partnerEmail);
+  const slotLabel = MEAL_SLOTS.find(m => m.key === mealKey)?.label || '';
 
   window.pickerAssignee = defaultAssignee;
+  window.pickerShowAll = false;
+  window.pickerContext = { day, mealKey, slotLabel };
 
   openModal(`
     <div class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-stone-200/70 shrink-0">
-      <h3 class="font-editorial text-xl font-semibold">${day} · ${MEAL_SLOTS.find(m=>m.key===mealKey)?.label || ''}</h3>
+      <h3 class="font-editorial text-xl font-semibold">${day} · ${slotLabel}</h3>
       <button type="button" onclick="closeModal()" class="text-xl text-ink-muted w-8 h-8 flex items-center justify-center">✕</button>
     </div>
 
@@ -1791,18 +2268,22 @@ window.openSlotPicker = (day, mealKey, defaultAssignee = 'both') => {
       </div>
 
       <div class="space-y-2">
-        <span class="text-xs font-bold text-ink block">2. Toca la receta para asignarla:</span>
-        <div class="space-y-2">
-          ${state.recipes.length ? state.recipes.map(r => `
-            <button type="button" onclick="addPlannerEntry('${day}','${mealKey}','${r.id}', window.pickerAssignee)" class="w-full text-left p-3 rounded-xl bg-white border border-stone-200 hover:border-terracotta flex justify-between items-center transition">
-              <span class="font-semibold text-sm">${capFirst(r.title)}</span>
-              <span class="text-xs text-ink-muted">${r.category || 'Varios'}</span>
-            </button>
-          `).join('') : `<p class="text-xs text-ink-muted text-center py-6">Aún no tenéis recetas guardadas.</p>`}
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-ink">2. Elige receta (${slotLabel}):</span>
+          <button type="button" id="btn-toggle-picker-all" onclick="toggleSlotPickerShowAll()" class="text-[11px] font-semibold text-terracotta hover:underline">Ver todas</button>
         </div>
+        <div class="relative">
+          <input id="slot-picker-search" type="text" oninput="renderSlotPickerList()" placeholder="Buscar receta por nombre, categoría o etiqueta..." class="w-full bg-white border border-stone-200 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
+          <span class="absolute left-3 top-2 text-ink-soft">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </span>
+        </div>
+        <div id="slot-picker-list" class="space-y-2 pt-1"></div>
       </div>
     </div>
   `);
+
+  renderSlotPickerList();
 };
 
 window.selectPickerAssignee = (val, btn) => {
@@ -1871,7 +2352,9 @@ window.openWeeklyShopModal = () => {
   window.weeklyDraftList = Object.values(grouped).map(item => ({
     name: item.name,
     qty: formatQty(item.numQty, 1) || '1',
-    unit: item.unit
+    unit: item.unit,
+    aisle: 'General',
+    store: 'General'
   }));
 
   if (!window.weeklyDraftList.length) return showToast('Añade primero recetas al menú semanal');
@@ -1906,15 +2389,20 @@ window.openWeeklyShopModal = () => {
 
 window.confirmWeeklyShop = async () => {
   const picks = [...document.querySelectorAll('.week-pick:checked')].map(el => parseInt(el.dataset.widx));
+  let maxOrder = state.shopping.reduce((m, i) => Math.max(m, i.order || 0), 0);
   for (const idx of picks) {
     const item = window.weeklyDraftList[idx];
     const mem = getRememberedPrice(item.name);
+    maxOrder++;
     await addDoc(collection(db, 'shopping'), {
       name: capFirst(item.name),
       qty: item.qty || '1',
       unit: capFirst(item.unit || 'Unidades'),
+      aisle: capFirst(item.aisle || 'General'),
+      store: capFirst(item.store || 'General'),
       price: mem.price,
       priceMode: mem.priceMode,
+      order: maxOrder,
       checked: false
     });
   }
@@ -1960,5 +2448,5 @@ window.exportBackupJSON = () => {
 };
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=15').then((reg) => reg.update()).catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=18').then((reg) => reg.update()).catch(() => {});
 }
