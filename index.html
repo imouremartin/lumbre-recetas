@@ -365,6 +365,15 @@
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
+          <div>
+            <h3 class="font-editorial text-lg font-semibold">Marcas de artículos</h3>
+            <p class="text-xs text-ink-muted">Asigna una marca habitual a cada ingrediente de tus recetas o de Hogar. Solo se mostrará en la lista de la compra.</p>
+          </div>
+          <input id="settings-brand-search" type="text" autocapitalize="sentences" oninput="renderSettingsBrands()" placeholder="Buscar artículo (ej: Leche, Papel higiénico)..." class="w-full bg-paper border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
+          <div id="settings-brands-list" class="space-y-2 max-h-80 overflow-y-auto pt-1"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-terracotta-light text-terracotta flex items-center justify-center shrink-0">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -415,6 +424,6 @@
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-ink text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 hidden"></div>
 
   <!-- LÓGICA DE LA APLICACIÓN EN ARCHIVO INDEPENDIENTE -->
-  <script type="module" src="./app.js?v=19"></script>
+  <script type="module" src="./app.js?v=20"></script>
 </body>
 </html>
