@@ -51,7 +51,7 @@
 <body class="min-h-screen pb-24 md:pb-10">
 
   <!-- PANTALLA DE LOGIN -->
-  <div id="login-screen" class="hidden min-h-screen flex flex-col items-center justify-center px-6 text-center">
+  <div id="login-screen" class="min-h-screen flex flex-col items-center justify-center px-6 text-center">
     <div class="w-24 h-24 rounded-3xl lumbre-gradient flex items-center justify-center shadow-xl shadow-orange-600/25 mb-6 p-3">
       <svg class="w-full h-full" viewBox="0 0 64 64" fill="none">
         <rect x="43" y="8" width="6" height="14" rx="1.5" fill="#231C18"/>
@@ -204,12 +204,12 @@
         <div id="planner-days" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
       </section>
 
-      <!-- VISTA 4: HOGAR / BÁSICOS RECURRENTES -->
+      <!-- VISTA 4: HOGAR / BÁSICOS RECURRENTES (SOLO NOMBRE, PASILLO Y SUPERMERCADO) -->
       <section id="view-essentials" class="hidden space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-stone-200/80">
           <div>
             <h2 class="font-editorial text-2xl font-semibold">Básicos del hogar</h2>
-            <p class="text-xs text-ink-muted">Guarda aquí productos recurrentes (papel higiénico, jabones, limpieza...) y selecciona qué añadir a la compra.</p>
+            <p class="text-xs text-ink-muted">Recordatorio de productos recurrentes con su pasillo y supermercado habitual. Las cantidades se eligen al pasarlos a la lista.</p>
           </div>
           <div class="flex gap-2 shrink-0">
             <button onclick="clearEssentials()" class="px-3 py-2 rounded-xl border border-stone-200 text-xs font-semibold text-ink-muted hover:bg-sand">Limpiar</button>
@@ -221,14 +221,14 @@
         </div>
 
         <form onsubmit="addEssentialItem(event)" class="bg-white p-4 rounded-2xl border border-stone-200/80 space-y-2.5">
-          <span class="text-xs font-bold text-ink block">Añadir producto fijo al catálogo del hogar</span>
+          <span class="text-xs font-bold text-ink block">Añadir recordatorio al catálogo del hogar</span>
           <div class="flex gap-1.5 min-w-0">
             <input id="ess-name" type="text" autocapitalize="sentences" required placeholder="Ej: Papel higiénico, Gel de ducha, Lavavajillas..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
             <button type="submit" class="bg-terracotta hover:bg-terracotta-dark text-white px-4 py-2 rounded-xl text-xs font-semibold shrink-0">+ Guardar</button>
           </div>
-          <div class="flex gap-1.5 min-w-0">
-            <input id="ess-qty" type="text" placeholder="Cant. habitual (1)" class="w-32 bg-paper border border-stone-200 rounded-xl px-2 py-1.5 text-xs text-center font-semibold focus:outline-none shrink-0" />
-            <select id="ess-unit" onchange="handleUnitSelectChange(this)" class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold unit-select"></select>
+          <div class="grid grid-cols-2 gap-1.5 min-w-0">
+            <select id="ess-aisle" onchange="handleAisleSelectChange(this)" class="min-w-0 w-full bg-paper border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold aisle-select"></select>
+            <select id="ess-store" onchange="handleStoreSelectChange(this)" class="min-w-0 w-full bg-paper border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold store-select"></select>
           </div>
         </form>
 
@@ -238,9 +238,12 @@
       <!-- VISTA 5: LISTA DE LA COMPRA -->
       <section id="view-shopping" class="hidden space-y-4">
         <div class="bg-white p-4 rounded-2xl border border-stone-200/80 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="font-editorial text-2xl font-semibold">Lista de la compra</h2>
-            <button onclick="clearCheckedShopping()" class="text-xs font-semibold text-terracotta hover:underline">Borrar tachados</button>
+            <div class="flex items-center gap-3">
+              <button onclick="clearCheckedShopping()" class="text-xs font-semibold text-terracotta hover:underline">Borrar tachados</button>
+              <button onclick="clearAllShopping()" class="text-xs font-semibold text-red-600 hover:underline">Borrar todo</button>
+            </div>
           </div>
           <div class="grid grid-cols-3 gap-2 pt-1">
             <div class="bg-paper p-2.5 rounded-xl border border-stone-200/60 min-w-0">
@@ -267,7 +270,21 @@
               <input id="manual-shop-qty" type="text" placeholder="Cant. (1)" class="w-20 bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs text-center font-semibold focus:outline-none shrink-0" />
               <select id="manual-shop-unit" onchange="handleUnitSelectChange(this)" class="min-w-0 flex-1 bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold unit-select"></select>
             </div>
+            <div class="grid grid-cols-2 gap-1.5 min-w-0">
+              <select id="manual-shop-aisle" onchange="handleAisleSelectChange(this)" class="min-w-0 w-full bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold aisle-select"></select>
+              <select id="manual-shop-store" onchange="handleStoreSelectChange(this)" class="min-w-0 w-full bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold store-select"></select>
+            </div>
           </form>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <label for="shop-sort-select" class="text-[11px] font-semibold uppercase tracking-wider text-ink-soft">Ordenar lista por:</label>
+            <select id="shop-sort-select" onchange="state.shoppingSort=this.value;renderShopping()" class="bg-paper border border-stone-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-terracotta">
+              <option value="manual">Orden manual (▲/▼)</option>
+              <option value="aisle">Pasillo</option>
+              <option value="az">Alfabético (A – Z)</option>
+              <option value="za">Alfabético (Z – A)</option>
+            </select>
+          </div>
         </div>
 
         <div id="shopping-list-container" class="space-y-3"></div>
@@ -278,7 +295,7 @@
         <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
           <div>
             <h3 class="font-editorial text-lg font-semibold">Categorías de recetas</h3>
-            <p class="text-xs text-ink-muted">Personaliza las secciones principales de vuestro recetario.</p>
+            <p class="text-xs text-ink-muted">Personaliza las secciones principales de vuestro recetario. Si eliminas una, se quitará de todas las recetas.</p>
           </div>
           <div class="flex gap-2">
             <input id="settings-new-cat" type="text" autocapitalize="sentences" placeholder="Nueva categoría (ej: Desayunos)..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
@@ -350,6 +367,6 @@
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-ink text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 hidden"></div>
 
   <!-- LÓGICA DE LA APLICACIÓN EN ARCHIVO INDEPENDIENTE -->
-  <script type="module" src="./app.js?v=15"></script>
+  <script type="module" src="./app.js?v=18"></script>
 </body>
 </html>
