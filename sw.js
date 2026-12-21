@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lumbre-pwa-v18';
+const CACHE_NAME = 'lumbre-pwa-v19';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
