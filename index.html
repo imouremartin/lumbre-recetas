@@ -226,9 +226,15 @@
             <input id="ess-name" type="text" autocapitalize="sentences" required placeholder="Ej: Papel higiénico, Gel de ducha, Lavavajillas..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
             <button type="submit" class="bg-terracotta hover:bg-terracotta-dark text-white px-4 py-2 rounded-xl text-xs font-semibold shrink-0">+ Guardar</button>
           </div>
-          <div class="grid grid-cols-2 gap-1.5 min-w-0">
-            <select id="ess-aisle" onchange="handleAisleSelectChange(this)" class="min-w-0 w-full bg-paper border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold aisle-select"></select>
-            <select id="ess-store" onchange="handleStoreSelectChange(this)" class="min-w-0 w-full bg-paper border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold store-select"></select>
+          <div class="grid grid-cols-2 gap-2 min-w-0">
+            <div>
+              <label for="ess-aisle" class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Pasillo</label>
+              <select id="ess-aisle" onchange="handleAisleSelectChange(this)" class="min-w-0 w-full bg-paper border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold aisle-select"></select>
+            </div>
+            <div>
+              <label for="ess-store" class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Supermercado</label>
+              <select id="ess-store" onchange="handleStoreSelectChange(this)" class="min-w-0 w-full bg-paper border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold store-select"></select>
+            </div>
           </div>
         </form>
 
@@ -270,9 +276,15 @@
               <input id="manual-shop-qty" type="text" placeholder="Cant. (1)" class="w-20 bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs text-center font-semibold focus:outline-none shrink-0" />
               <select id="manual-shop-unit" onchange="handleUnitSelectChange(this)" class="min-w-0 flex-1 bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold unit-select"></select>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 min-w-0">
-              <select id="manual-shop-aisle" onchange="handleAisleSelectChange(this)" class="min-w-0 w-full bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold aisle-select"></select>
-              <select id="manual-shop-store" onchange="handleStoreSelectChange(this)" class="min-w-0 w-full bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold store-select"></select>
+            <div class="grid grid-cols-2 gap-2 min-w-0">
+              <div>
+                <label for="manual-shop-aisle" class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Pasillo</label>
+                <select id="manual-shop-aisle" onchange="handleAisleSelectChange(this)" class="min-w-0 w-full bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold aisle-select"></select>
+              </div>
+              <div>
+                <label for="manual-shop-store" class="text-[10px] font-semibold uppercase tracking-wider text-ink-soft block mb-1">Supermercado</label>
+                <select id="manual-shop-store" onchange="handleStoreSelectChange(this)" class="min-w-0 w-full bg-white border border-stone-200 rounded-xl px-2 py-1.5 text-xs font-semibold store-select"></select>
+              </div>
             </div>
           </form>
 
@@ -314,6 +326,42 @@
             <button type="button" onclick="addSettingTag()" class="bg-terracotta text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">+ Añadir</button>
           </div>
           <div id="settings-tags-list" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
+          <div>
+            <h3 class="font-editorial text-lg font-semibold">Pasillos del supermercado</h3>
+            <p class="text-xs text-ink-muted">Añade o elimina los pasillos para organizar Hogar y la lista de la compra.</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="settings-new-aisle" type="text" autocapitalize="sentences" placeholder="Nuevo pasillo (ej: Perfumería, Mascotas)..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
+            <button type="button" onclick="addSettingAisle()" class="bg-terracotta text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">+ Añadir</button>
+          </div>
+          <div id="settings-aisles-list" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
+          <div>
+            <h3 class="font-editorial text-lg font-semibold">Supermercados y tiendas</h3>
+            <p class="text-xs text-ink-muted">Añade o elimina tus tiendas habituales para separar la compra automáticamente.</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="settings-new-store" type="text" autocapitalize="sentences" placeholder="Nuevo supermercado (ej: Dia, Alcampo)..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
+            <button type="button" onclick="addSettingStore()" class="bg-terracotta text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">+ Añadir</button>
+          </div>
+          <div id="settings-stores-list" class="flex flex-wrap gap-2 pt-1"></div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
+          <div>
+            <h3 class="font-editorial text-lg font-semibold">Unidades de medida</h3>
+            <p class="text-xs text-ink-muted">Personaliza las unidades disponibles para recetas y la lista de la compra.</p>
+          </div>
+          <div class="flex gap-2">
+            <input id="settings-new-unit" type="text" autocapitalize="sentences" placeholder="Nueva unidad (ej: ml, Pizca, Lata)..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
+            <button type="button" onclick="addSettingUnit()" class="bg-terracotta text-white text-xs font-semibold px-4 py-2 rounded-xl shrink-0">+ Añadir</button>
+          </div>
+          <div id="settings-units-list" class="flex flex-wrap gap-2 pt-1"></div>
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-stone-200/80 space-y-3">
@@ -367,6 +415,6 @@
   <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-ink text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 hidden"></div>
 
   <!-- LÓGICA DE LA APLICACIÓN EN ARCHIVO INDEPENDIENTE -->
-  <script type="module" src="./app.js?v=18"></script>
+  <script type="module" src="./app.js?v=19"></script>
 </body>
 </html>
