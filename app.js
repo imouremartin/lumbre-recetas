@@ -24,7 +24,7 @@ let isSavingRecipe = false;
 let recipesLoadedOnce = false;
 
 const DEFAULT_UNITS = ['Unidades', 'g', 'Cuchara', 'Cucharita', 'Vaso', 'Taza'];
-const DEFAULT_CATEGORIES = ['Entrantes', 'Desayuno', 'Aperitivo', 'Comida', 'Merienda', 'Cena', 'Postre', 'Varios'];
+const DEFAULT_CATEGORIES = ['Entrantes', 'Comidas', 'Cenas', 'Postres', 'Varios'];
 const DEFAULT_TAGS = ['Carne', 'Pescado', 'Verduras', 'Frutas', 'Pasta', 'Arroz', 'Airfryer', 'Sin gluten', 'Rápida'];
 const DAYS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
@@ -56,33 +56,6 @@ const MEAL_SLOTS = [
   { key: 'snack', label: 'Merienda', icon: `<svg class="w-3.5 h-3.5 text-amber-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>` },
   { key: 'dinner', label: 'Cena', icon: `<svg class="w-3.5 h-3.5 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>` }
 ];
-
-// Normaliza categorías de una receta (soporta tanto `categories: [...]` como el campo antiguo `category: "..."`)
-window.getRecipeCategories = (r) => {
-  if (!r) return [];
-  if (Array.isArray(r.categories) && r.categories.length) {
-    return [...new Set(r.categories.map(capFirst).filter(Boolean))];
-  }
-  if (typeof r.category === 'string' && r.category.trim()) {
-    return [capFirst(r.category.trim())];
-  }
-  return ['Varios'];
-};
-
-// Comprueba si una receta coincide con la categoría de un hueco del menú (ej. "Desayuno", "Comida", etc.)
-function recipeMatchesMealSlot(recipe, slotLabel) {
-  const target = (slotLabel || '').toLowerCase().trim();
-  const cats = getRecipeCategories(recipe).map(c => c.toLowerCase().trim());
-  if (cats.includes(target)) return true;
-  // Compatibilidad con plurales antiguos (Comidas -> Comida, Cenas -> Cena, Postres -> Postre)
-  if (cats.includes(target + 's') || cats.includes(target + 'es')) return true;
-  if (target === 'comida' && cats.some(c => c.startsWith('comida'))) return true;
-  if (target === 'cena' && cats.some(c => c.startsWith('cena'))) return true;
-  if (target === 'desayuno' && cats.some(c => c.startsWith('desayuno'))) return true;
-  if (target === 'aperitivo' && cats.some(c => c.startsWith('aperitivo'))) return true;
-  if (target === 'merienda' && cats.some(c => c.startsWith('merienda'))) return true;
-  return false;
-}
 
 window.capFirst = (str) => {
   if (str === null || str === undefined) return '';
@@ -238,7 +211,6 @@ window.addSettingCategory = async () => {
 window.removeSettingCategory = async (catName) => {
   const cats = getAllCategories();
   if (cats.length <= 1) return;
-  if (!confirm(`¿Eliminar la categoría "${catName}"? Se quitará también de todas las recetas que la tengan.`)) return;
   const lower = catName.toLowerCase();
   state.customCategories = (state.customCategories || []).filter(c => c.toLowerCase() !== lower);
   if (DEFAULT_CATEGORIES.some(c => c.toLowerCase() === lower)) {
@@ -248,19 +220,6 @@ window.removeSettingCategory = async (catName) => {
     custom: state.customCategories,
     hidden: state.hiddenCategories
   });
-
-  for (const rec of state.recipes) {
-    const curCats = getRecipeCategories(rec);
-    if (curCats.some(c => c.toLowerCase() === lower)) {
-      const nextCats = curCats.filter(c => c.toLowerCase() !== lower);
-      const finalCats = nextCats.length ? nextCats : ['Varios'];
-      await updateDoc(doc(db, 'recipes', rec.id), {
-        categories: finalCats,
-        category: finalCats[0]
-      }).catch(() => {});
-    }
-  }
-  if (state.category.toLowerCase() === lower) state.category = 'Todas';
   showToast(`Categoría "${catName}" eliminada`);
 };
 
@@ -362,11 +321,6 @@ document.addEventListener('click', (e) => {
   const tagsBtn = document.getElementById('f-tags-btn');
   if (tagsDrop && !tagsDrop.classList.contains('hidden') && !tagsDrop.contains(e.target) && tagsBtn && !tagsBtn.contains(e.target)) {
     tagsDrop.classList.add('hidden');
-  }
-  const catsDrop = document.getElementById('f-cats-dropdown');
-  const catsBtn = document.getElementById('f-cats-btn');
-  if (catsDrop && !catsDrop.classList.contains('hidden') && !catsDrop.contains(e.target) && catsBtn && !catsBtn.contains(e.target)) {
-    catsDrop.classList.add('hidden');
   }
 });
 
@@ -563,12 +517,11 @@ window.renderRecipes = () => {
   const sort = document.getElementById('sort-select').value;
 
   let list = state.recipes.filter(r => {
-    const rCats = getRecipeCategories(r);
-    if (state.category !== 'Todas' && !rCats.some(c => c.toLowerCase() === state.category.toLowerCase())) return false;
+    if (state.category !== 'Todas' && r.category !== state.category) return false;
     if (state.tag !== 'Todas' && !(r.tags || []).some(t => t.toLowerCase() === state.tag.toLowerCase())) return false;
     if (q) {
       const terms = q.split(',').map(s => s.trim()).filter(Boolean);
-      const hay = (r.title + ' ' + rCats.join(' ') + ' ' + (r.ingredients || []).map(i => i.name).join(' ')).toLowerCase();
+      const hay = (r.title + ' ' + (r.ingredients || []).map(i => i.name).join(' ')).toLowerCase();
       return terms.every(term => hay.includes(term));
     }
     return true;
@@ -588,7 +541,6 @@ window.renderRecipes = () => {
   empty.classList.add('hidden');
   grid.innerHTML = list.map(r => {
     const posY = r.coverPosY ?? 50;
-    const rCats = getRecipeCategories(r);
     return `
       <article onclick="openRecipeDetail('${r.id}')" class="bg-white rounded-2xl overflow-hidden border border-stone-200/80 shadow-xs hover:shadow-md transition cursor-pointer flex flex-col">
         <div class="h-44 bg-sand relative overflow-hidden">
@@ -597,10 +549,7 @@ window.renderRecipes = () => {
               <svg class="w-12 h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 11h16M6 11v6a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-6M9 7V5M15 7V5"/></svg>
             </div>
           `}
-          <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1 max-w-[90%]">
-            ${rCats.slice(0, 2).map(c => `<span class="bg-white/95 backdrop-blur-xs text-[10px] font-semibold px-2.5 py-0.5 rounded-full text-ink shadow-xs">${capFirst(c)}</span>`).join('')}
-            ${rCats.length > 2 ? `<span class="bg-white/95 backdrop-blur-xs text-[10px] font-semibold px-2 py-0.5 rounded-full text-ink-muted">+${rCats.length - 2}</span>` : ''}
-          </div>
+          <span class="absolute top-2.5 left-2.5 bg-white/95 backdrop-blur-xs text-[11px] font-semibold px-2.5 py-0.5 rounded-full text-ink">${r.category || 'Varios'}</span>
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
           <div>
@@ -645,7 +594,6 @@ window.renderRecipeDetail = (id) => {
   const ratio = (state.scaleServings || r.servings || 2) / (r.servings || 2);
   const container = document.getElementById('view-detail');
   const coverPosY = r.coverPosY ?? 50;
-  const rCats = getRecipeCategories(r);
 
   container.innerHTML = `
     <div class="flex items-center justify-between gap-2 no-print">
@@ -671,7 +619,7 @@ window.renderRecipeDetail = (id) => {
         ` : ''}
 
         <div class="flex flex-wrap items-center gap-2 text-xs">
-          ${rCats.map(c => `<span class="bg-terracotta-light text-terracotta font-semibold px-3 py-1 rounded-full">${capFirst(c)}</span>`).join('')}
+          <span class="bg-terracotta-light text-terracotta font-semibold px-3 py-1 rounded-full">${r.category || 'Varios'}</span>
           ${(r.tags || []).map(t => `<span class="bg-sand text-ink-muted px-2.5 py-1 rounded-full">${capFirst(t)}</span>`).join('')}
           <span class="text-ink-soft ml-auto no-print">Subida por <strong>${r.createdBy?.name || r.createdBy?.email}</strong></span>
         </div>
@@ -1022,40 +970,6 @@ function renderStepRowHTML(s = {}) {
   `;
 }
 
-// RESUMEN Y CREACIÓN DE CATEGORÍAS MÚLTIPLES EN EL FORMULARIO
-window.updateCatsDropdownSummary = () => {
-  const checked = [...document.querySelectorAll('.f-cat-cb:checked')].map(cb => cb.value);
-  const lbl = document.getElementById('f-cats-btn-label');
-  if (lbl) lbl.textContent = checked.length ? checked.join(', ') : 'Seleccionar categorías...';
-};
-
-window.addNewCustomCategory = async () => {
-  const input = document.getElementById('new-cat-input');
-  const raw = (input?.value || '').trim();
-  if (!raw) return;
-  const clean = capFirst(raw);
-  state.customCategories = [...new Set([...(state.customCategories || []), clean])];
-  state.hiddenCategories = (state.hiddenCategories || []).filter(c => c.toLowerCase() !== clean.toLowerCase());
-  await setDoc(doc(db, 'shared', 'categories'), {
-    custom: state.customCategories,
-    hidden: state.hiddenCategories
-  }).catch(() => {});
-  populateFilterDropdowns();
-  renderSettingsLists();
-
-  const listEl = document.getElementById('f-cats-checkboxes');
-  if (listEl && ![...listEl.querySelectorAll('.f-cat-cb')].some(cb => cb.value.toLowerCase() === clean.toLowerCase())) {
-    listEl.insertAdjacentHTML('beforeend', `
-      <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-paper text-xs cursor-pointer min-w-0">
-        <input type="checkbox" value="${clean}" checked onchange="updateCatsDropdownSummary()" class="f-cat-cb accent-terracotta w-4 h-4 shrink-0" />
-        <span class="truncate leading-tight">${clean}</span>
-      </label>
-    `);
-  }
-  input.value = '';
-  updateCatsDropdownSummary();
-};
-
 window.updateTagsDropdownSummary = () => {
   const checked = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => cb.value);
   const lbl = document.getElementById('f-tags-btn-label');
@@ -1092,7 +1006,6 @@ window.addNewCustomTag = async () => {
 function buildRecipeFormFieldsHTML(r) {
   const ings = r?.ingredients || [{ qty: '', unit: 'Unidades', name: '' }];
   const steps = r?.steps || [{ text: '', image: '', posY: 50 }];
-  const selectedCats = r ? getRecipeCategories(r) : ['Comida'];
   const selectedTags = (r?.tags || []).map(capFirst);
   const allTags = getAllTags();
   const allCats = getAllCategories();
@@ -1113,13 +1026,19 @@ function buildRecipeFormFieldsHTML(r) {
         <input id="f-source-url" type="url" placeholder="https://www.instagram.com/reel/..." value="${r?.sourceUrl || ''}" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs" />
       </div>
 
-      <div class="grid grid-cols-2 gap-2">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div>
+          <label class="text-xs font-semibold block mb-1">Categoría</label>
+          <select id="f-cat" class="w-full bg-white border border-stone-200 rounded-xl px-2 py-2 text-xs">
+            ${allCats.map(c => `<option ${r?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+          </select>
+        </div>
         <div>
           <label class="text-xs font-semibold block mb-1">Tiempo (hh : mm)</label>
           <div class="flex items-center gap-1 bg-white border border-stone-200 rounded-xl px-2 py-1.5">
-            <input id="f-hours" type="number" min="0" max="24" onchange="normalizeTimeInputs()" value="${String(initHours).padStart(2, '0')}" class="w-10 text-center text-xs font-semibold focus:outline-none" />
+            <input id="f-hours" type="number" min="0" max="24" onchange="normalizeTimeInputs()" value="${String(initHours).padStart(2, '0')}" class="w-9 text-center text-xs font-semibold focus:outline-none" />
             <span class="text-[11px] font-bold text-ink-soft">h</span>
-            <input id="f-mins" type="number" min="0" max="59" onchange="normalizeTimeInputs()" value="${String(initMins).padStart(2, '0')}" class="w-10 text-center text-xs font-semibold focus:outline-none" />
+            <input id="f-mins" type="number" min="0" max="59" onchange="normalizeTimeInputs()" value="${String(initMins).padStart(2, '0')}" class="w-9 text-center text-xs font-semibold focus:outline-none" />
             <span class="text-[11px] font-bold text-ink-soft">m</span>
           </div>
         </div>
@@ -1129,30 +1048,6 @@ function buildRecipeFormFieldsHTML(r) {
         </div>
       </div>
 
-      <!-- CATEGORÍAS (SELECCIÓN MÚLTIPLE) -->
-      <div class="relative">
-        <label class="text-xs font-semibold block mb-1">Categorías (puedes marcar varias, ej: Postre y Desayuno)</label>
-        <button type="button" id="f-cats-btn" onclick="document.getElementById('f-cats-dropdown').classList.toggle('hidden')" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs text-left flex items-center justify-between">
-          <span id="f-cats-btn-label" class="truncate text-ink">${selectedCats.length ? selectedCats.join(', ') : 'Seleccionar categorías...'}</span>
-          <span class="text-ink-soft ml-2">▾</span>
-        </button>
-        <div id="f-cats-dropdown" class="hidden mt-1.5 bg-white border border-stone-200 rounded-2xl p-2.5 shadow-lg space-y-2">
-          <div id="f-cats-checkboxes" class="grid grid-cols-2 gap-1 max-h-44 overflow-y-auto">
-            ${allCats.map(c => `
-              <label class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-paper text-xs cursor-pointer min-w-0">
-                <input type="checkbox" value="${c}" onchange="updateCatsDropdownSummary()" class="f-cat-cb accent-terracotta w-4 h-4 shrink-0" ${selectedCats.some(sc => sc.toLowerCase() === c.toLowerCase()) ? 'checked' : ''} />
-                <span class="truncate leading-tight">${c}</span>
-              </label>
-            `).join('')}
-          </div>
-          <div class="flex gap-1.5 pt-1.5 border-t border-stone-100">
-            <input id="new-cat-input" type="text" autocapitalize="sentences" placeholder="Nueva categoría..." class="min-w-0 flex-1 bg-paper border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none" />
-            <button type="button" onclick="addNewCustomCategory()" class="bg-terracotta text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">+ Añadir</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- ETIQUETAS (SELECCIÓN MÚLTIPLE) -->
       <div class="relative">
         <label class="text-xs font-semibold block mb-1">Etiquetas</label>
         <button type="button" id="f-tags-btn" onclick="document.getElementById('f-tags-dropdown').classList.toggle('hidden')" class="w-full bg-white border border-stone-200 rounded-xl px-3 py-2 text-xs text-left flex items-center justify-between">
@@ -1263,8 +1158,6 @@ window.saveRecipeForm = async (e, editId) => {
       if (text || image) steps.push({ text, image, posY });
     }
 
-    const categoriesPicked = [...document.querySelectorAll('.f-cat-cb:checked')].map(cb => capFirst(cb.value));
-    const categories = categoriesPicked.length ? categoriesPicked : ['Varios'];
     const tags = [...document.querySelectorAll('.f-tag-cb:checked')].map(cb => capFirst(cb.value));
     const sourceUrl = (document.getElementById('f-source-url')?.value || '').trim();
     const hVal = Math.max(0, parseInt(document.getElementById('f-hours').value, 10) || 0);
@@ -1274,8 +1167,7 @@ window.saveRecipeForm = async (e, editId) => {
     const payload = {
       title: capFirst(document.getElementById('f-title').value.trim()),
       sourceUrl,
-      categories,
-      category: categories[0],
+      category: document.getElementById('f-cat').value,
       prepTime,
       servings: parseInt(document.getElementById('f-servings').value) || 2,
       tags,
@@ -1291,9 +1183,6 @@ window.saveRecipeForm = async (e, editId) => {
       if (prev.title !== payload.title) changes.push({ field: 'Título', before: prev.title, after: payload.title });
       if (prev.servings !== payload.servings) changes.push({ field: 'Raciones', before: prev.servings, after: payload.servings });
       if (prev.prepTime !== payload.prepTime) changes.push({ field: 'Tiempo', before: formatDuration(prev.prepTime), after: formatDuration(payload.prepTime) });
-      const prevCatsStr = getRecipeCategories(prev).join(', ');
-      const nextCatsStr = categories.join(', ');
-      if (prevCatsStr !== nextCatsStr) changes.push({ field: 'Categorías', before: prevCatsStr, after: nextCatsStr });
       if (JSON.stringify(prev.ingredients) !== JSON.stringify(payload.ingredients)) {
         changes.push({
           field: 'Ingredientes',
@@ -1441,12 +1330,12 @@ window.runAIImport = async () => {
 
     const prompt = `Eres un chef y asistente de cocina experto. Analiza estas ${capturedFrames.length} capturas secuenciales (numeradas del 0 al ${capturedFrames.length - 1}) de un vídeo de receta y extrae la receta completa en español.
 Usa exclusivamente estas unidades: Unidades, g, Cuchara, Cucharita, Vaso, Taza. Puedes usar fracciones como "1/2" si aplica.
-Usa una o varias categorías de esta lista en "categories": ${getAllCategories().join(', ')}.
+Usa exclusivamente una de estas categorías: ${getAllCategories().join(', ')}.
 Usa exclusivamente etiquetas de esta lista: ${getAllTags().join(', ')}.
 Para cada paso indica en "frameIndex" el número de captura (0 a ${capturedFrames.length - 1}) que mejor ilustra ese paso, y en "coverIndex" el número de captura del plato terminado.
 Si solo se ven ingredientes escritos y no todos los pasos, deduce y redacta los pasos completos y lógicos.
-Devuelve ÚNICAMENTE JSON puro (sin bloques markdown json) con esta estructura:
-{"title":"","categories":["Comida"],"prepTime":25,"servings":2,"tags":["Carne"],"coverIndex":${Math.max(0, capturedFrames.length - 1)},"ingredients":[{"qty":"200","unit":"g","name":"Ingrediente"}],"steps":[{"text":"Paso 1","frameIndex":0}]}`;
+Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
+{"title":"","category":"Comidas","prepTime":25,"servings":2,"tags":["Carne"],"coverIndex":${Math.max(0, capturedFrames.length - 1)},"ingredients":[{"qty":"200","unit":"g","name":"Ingrediente"}],"steps":[{"text":"Paso 1","frameIndex":0}]}`;
 
     parts.push({ text: prompt });
 
@@ -1464,13 +1353,7 @@ Devuelve ÚNICAMENTE JSON puro (sin bloques markdown json) con esta estructura:
     const data = JSON.parse(raw);
 
     document.getElementById('f-title').value = capFirst(data.title || '');
-    const aiCatsRaw = Array.isArray(data.categories) ? data.categories : (data.category ? [data.category] : []);
-    const aiCats = aiCatsRaw.map(c => c.toLowerCase());
-    document.querySelectorAll('.f-cat-cb').forEach(cb => {
-      cb.checked = aiCats.includes(cb.value.toLowerCase());
-    });
-    updateCatsDropdownSummary();
-
+    if (getAllCategories().includes(data.category)) document.getElementById('f-cat').value = data.category;
     const totalMins = parseInt(data.prepTime, 10) || 25;
     document.getElementById('f-hours').value = String(Math.floor(totalMins / 60)).padStart(2, '0');
     document.getElementById('f-mins').value = String(totalMins % 60).padStart(2, '0');
@@ -1628,6 +1511,7 @@ window.confirmEssentialsShop = async () => {
   showToast(`${picks.length} básicos añadidos a la lista de la compra`);
 };
 
+// CONVERSIÓN INTELIGENTE A "UNIDADES" PARA LA COMPRA
 function normalizeShoppingUnitAndQty(rawQty, rawUnit, ratio = 1) {
   const uLower = (rawUnit || '').toLowerCase().trim();
   if (uLower === 'g' || uLower === 'gr' || uLower === 'gramos') {
@@ -1793,24 +1677,12 @@ window.toggleShopPriceMode = async (id, name, price, currentMode) => {
 
 window.deleteShopItem = (id) => deleteDoc(doc(db, 'shopping', id));
 window.clearCheckedShopping = async () => {
-  const checkedItems = state.shopping.filter(i => i.checked);
-  if (!checkedItems.length) return showToast('No hay productos tachados');
-  for (const item of checkedItems) {
+  for (const item of state.shopping.filter(i => i.checked)) {
     await deleteDoc(doc(db, 'shopping', item.id));
   }
-  showToast('Productos tachados eliminados');
 };
 
-window.clearAllShopping = async () => {
-  if (!state.shopping.length) return showToast('La lista ya está vacía');
-  if (!confirm('¿Borrar TODOS los productos de la lista de la compra?')) return;
-  for (const item of [...state.shopping]) {
-    await deleteDoc(doc(db, 'shopping', item.id));
-  }
-  showToast('Lista de la compra vaciada');
-};
-
-// MENÚ SEMANAL (CON FILTRO POR CATEGORÍA DE TOMA Y BUSCADOR DE RECETAS)
+// MENÚ SEMANAL
 function normalizeSlotEntries(rawVal) {
   let rawList = [];
   if (Array.isArray(rawVal)) rawList = rawVal;
@@ -1893,67 +1765,18 @@ window.renderPlanner = () => {
 };
 
 window.pickerAssignee = 'both';
-window.pickerShowAll = false;
-window.pickerContext = { day: '', mealKey: '', slotLabel: '' };
-
-window.renderSlotPickerList = () => {
-  const listEl = document.getElementById('slot-picker-list');
-  if (!listEl) return;
-  const { day, mealKey, slotLabel } = window.pickerContext;
-  const queryText = (document.getElementById('slot-picker-search')?.value || '').toLowerCase().trim();
-
-  const matching = state.recipes.filter(r => {
-    const inCategory = window.pickerShowAll || recipeMatchesMealSlot(r, slotLabel);
-    if (!inCategory) return false;
-    if (queryText) {
-      const hay = (r.title + ' ' + getRecipeCategories(r).join(' ') + ' ' + (r.tags || []).join(' ')).toLowerCase();
-      return hay.includes(queryText);
-    }
-    return true;
-  });
-
-  if (!matching.length) {
-    listEl.innerHTML = `
-      <div class="text-center py-6 px-3 bg-white rounded-xl border border-stone-200/70 space-y-2">
-        <p class="text-xs text-ink-muted">${queryText ? 'No hay recetas que coincidan con tu búsqueda.' : `Aún no tienes recetas con la categoría "${slotLabel}".`}</p>
-        ${!window.pickerShowAll ? `<button type="button" onclick="toggleSlotPickerShowAll()" class="text-xs font-semibold text-terracotta hover:underline">Ver todas las recetas</button>` : ''}
-      </div>
-    `;
-    return;
-  }
-
-  listEl.innerHTML = matching.map(r => `
-    <button type="button" onclick="addPlannerEntry('${day}','${mealKey}','${r.id}', window.pickerAssignee)" class="w-full text-left p-3 rounded-xl bg-white border border-stone-200 hover:border-terracotta flex justify-between items-center gap-2 transition">
-      <span class="font-semibold text-sm truncate">${capFirst(r.title)}</span>
-      <span class="text-[11px] text-ink-muted shrink-0 truncate max-w-[45%]">${getRecipeCategories(r).join(', ')}</span>
-    </button>
-  `).join('');
-};
-
-window.toggleSlotPickerShowAll = () => {
-  window.pickerShowAll = !window.pickerShowAll;
-  const btn = document.getElementById('btn-toggle-picker-all');
-  if (btn) {
-    btn.textContent = window.pickerShowAll ? `Solo ${window.pickerContext.slotLabel}` : 'Ver todas';
-  }
-  renderSlotPickerList();
-};
-
 window.openSlotPicker = (day, mealKey, defaultAssignee = 'both') => {
   const people = getPeopleInfo();
   const daySlots = state.planner.days?.[day] || {};
   const entries = normalizeSlotEntries(daySlots[mealKey]);
   const hasMe = entries.some(e => e.for === people.myEmail);
   const hasPartner = entries.some(e => e.for === people.partnerEmail);
-  const slotLabel = MEAL_SLOTS.find(m => m.key === mealKey)?.label || '';
 
   window.pickerAssignee = defaultAssignee;
-  window.pickerShowAll = false;
-  window.pickerContext = { day, mealKey, slotLabel };
 
   openModal(`
     <div class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-stone-200/70 shrink-0">
-      <h3 class="font-editorial text-xl font-semibold">${day} · ${slotLabel}</h3>
+      <h3 class="font-editorial text-xl font-semibold">${day} · ${MEAL_SLOTS.find(m=>m.key===mealKey)?.label || ''}</h3>
       <button type="button" onclick="closeModal()" class="text-xl text-ink-muted w-8 h-8 flex items-center justify-center">✕</button>
     </div>
 
@@ -1968,22 +1791,18 @@ window.openSlotPicker = (day, mealKey, defaultAssignee = 'both') => {
       </div>
 
       <div class="space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-ink">2. Elige receta (${slotLabel}):</span>
-          <button type="button" id="btn-toggle-picker-all" onclick="toggleSlotPickerShowAll()" class="text-[11px] font-semibold text-terracotta hover:underline">Ver todas</button>
+        <span class="text-xs font-bold text-ink block">2. Toca la receta para asignarla:</span>
+        <div class="space-y-2">
+          ${state.recipes.length ? state.recipes.map(r => `
+            <button type="button" onclick="addPlannerEntry('${day}','${mealKey}','${r.id}', window.pickerAssignee)" class="w-full text-left p-3 rounded-xl bg-white border border-stone-200 hover:border-terracotta flex justify-between items-center transition">
+              <span class="font-semibold text-sm">${capFirst(r.title)}</span>
+              <span class="text-xs text-ink-muted">${r.category || 'Varios'}</span>
+            </button>
+          `).join('') : `<p class="text-xs text-ink-muted text-center py-6">Aún no tenéis recetas guardadas.</p>`}
         </div>
-        <div class="relative">
-          <input id="slot-picker-search" type="text" oninput="renderSlotPickerList()" placeholder="Buscar receta por nombre, categoría o etiqueta..." class="w-full bg-white border border-stone-200 rounded-xl pl-9 pr-3 py-2 text-xs focus:outline-none focus:border-terracotta" />
-          <span class="absolute left-3 top-2 text-ink-soft">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          </span>
-        </div>
-        <div id="slot-picker-list" class="space-y-2 pt-1"></div>
       </div>
     </div>
   `);
-
-  renderSlotPickerList();
 };
 
 window.selectPickerAssignee = (val, btn) => {
@@ -2141,5 +1960,5 @@ window.exportBackupJSON = () => {
 };
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=17').then((reg) => reg.update()).catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=15').then((reg) => reg.update()).catch(() => {});
 }
