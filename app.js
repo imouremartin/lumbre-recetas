@@ -37,6 +37,7 @@ window.state = {
   shopping: [],
   essentials: [],
   priceMemory: {},
+  brandMemory: {},
   customUnits: [],
   hiddenUnits: [],
   customAisles: [],
@@ -300,6 +301,75 @@ window.handleStoreSelectChange = async (selectEl) => {
   } else {
     selectEl.value = 'General';
   }
+};
+
+
+window.getBrandKey = (name) => (name || '').toLowerCase().trim().replace(/\./g, '_');
+
+window.getRememberedBrand = (name) => {
+  const key = getBrandKey(name);
+  return state.brandMemory?.[key] || '';
+};
+
+window.saveBrandMemory = async (name, brandVal) => {
+  const key = getBrandKey(name);
+  if (!key) return;
+  const clean = capFirst((brandVal || '').trim());
+  state.brandMemory = { ...(state.brandMemory || {}), [key]: clean };
+  await setDoc(doc(db, 'shared', 'brandMemory'), { [key]: clean }, { merge: true }).catch(() => {});
+  showToast(clean ? `Marca "${clean}" guardada para ${capFirst(name)}` : `Marca eliminada para ${capFirst(name)}`);
+};
+
+window.renderSettingsBrands = () => {
+  const container = document.getElementById('settings-brands-list');
+  if (!container) return;
+  const q = (document.getElementById('settings-brand-search')?.value || '').toLowerCase().trim();
+
+  const map = new Map();
+  // Ingredientes de recetas
+  (state.recipes || []).forEach(r => {
+    (r.ingredients || []).forEach(ing => {
+      const n = capFirst((ing.name || '').trim());
+      if (!n) return;
+      const k = getBrandKey(n);
+      if (!map.has(k)) map.set(k, { name: n, source: 'Receta' });
+    });
+  });
+  // Artículos de Hogar
+  (state.essentials || []).forEach(item => {
+    const n = capFirst((item.name || '').trim());
+    if (!n) return;
+    const k = getBrandKey(n);
+    if (map.has(k)) {
+      map.get(k).source = 'Receta · Hogar';
+    } else {
+      map.set(k, { name: n, source: 'Hogar' });
+    }
+  });
+
+  let list = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  if (q) {
+    list = list.filter(item => item.name.toLowerCase().includes(q) || getRememberedBrand(item.name).toLowerCase().includes(q));
+  }
+
+  if (!list.length) {
+    container.innerHTML = `<p class="text-xs text-ink-muted py-4 text-center">${q ? 'No hay artículos que coincidan con tu búsqueda.' : 'Aún no hay ingredientes en recetas ni artículos en Hogar.'}</p>`;
+    return;
+  }
+
+  container.innerHTML = list.map(item => {
+    const brand = getRememberedBrand(item.name);
+    const safeName = item.name.replace(/'/g, "\'");
+    return `
+      <div class="flex items-center justify-between gap-2 bg-paper p-2.5 rounded-xl border border-stone-200/70">
+        <div class="min-w-0 flex-1">
+          <p class="text-xs font-semibold text-ink truncate">${item.name}</p>
+          <span class="text-[10px] text-ink-soft">${item.source}</span>
+        </div>
+        <input type="text" autocapitalize="sentences" value="${brand}" placeholder="Marca (ej: Hacendado)" onchange="saveBrandMemory('${safeName}', this.value)" class="w-36 sm:w-44 bg-white border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs focus:outline-none focus:border-terracotta" />
+      </div>
+    `;
+  }).join('');
 };
 
 window.renderSettingsLists = () => {
@@ -703,9 +773,16 @@ function initRealtimeListeners() {
     if (snap.exists()) state.priceMemory = snap.data() || {};
   });
 
+  onSnapshot(doc(db, 'shared', 'brandMemory'), (snap) => {
+    if (snap.exists()) state.brandMemory = snap.data() || {};
+    renderSettingsBrands();
+    renderShopping();
+  });
+
   onSnapshot(doc(db, 'shared', 'essentials'), (snap) => {
     if (snap.exists()) state.essentials = snap.data().items || [];
     renderEssentials();
+    renderSettingsBrands();
   });
 
   onSnapshot(query(collection(db, 'recipes'), orderBy('createdAt', 'desc')), (snap) => {
@@ -714,6 +791,7 @@ function initRealtimeListeners() {
     renderRecipes();
     if (state.activeRecipeId) renderRecipeDetail(state.activeRecipeId);
     renderPlanner();
+    renderSettingsBrands();
   }, (err) => {
     if (err.code === 'permission-denied') {
       alert('Tu cuenta (' + state.user.email + ') no está autorizada en las reglas de Firestore.');
@@ -762,7 +840,7 @@ window.switchTab = (tab) => {
   if (tab === 'planner') renderPlanner();
   if (tab === 'essentials') renderEssentials();
   if (tab === 'shopping') renderShopping();
-  if (tab === 'settings') renderSettingsLists();
+  if (tab === 'settings') { renderSettingsLists(); renderSettingsBrands(); }
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
@@ -1895,12 +1973,14 @@ window.confirmEssentialsShop = async () => {
     maxOrder++;
     await addDoc(collection(db, 'shopping'), {
       name: capFirst(item.name),
+      brand: getRememberedBrand(item.name),
       qty: item.qty || '1',
       unit: capFirst(item.unit || 'Unidades'),
       aisle: capFirst(item.aisle || 'General'),
       store: capFirst(item.store || 'General'),
       price: mem.price,
       priceMode: mem.priceMode,
+      onlyOnOffer: false,
       order: maxOrder,
       checked: false
     });
@@ -1979,12 +2059,14 @@ window.confirmSendToShop = async () => {
     maxOrder++;
     await addDoc(collection(db, 'shopping'), {
       name: capFirst(item.name),
+      brand: getRememberedBrand(item.name),
       qty: item.qty || '1',
       unit: capFirst(item.unit || 'Unidades'),
       aisle: capFirst(item.aisle || 'General'),
       store: capFirst(item.store || 'General'),
       price: mem.price,
       priceMode: mem.priceMode,
+      onlyOnOffer: false,
       order: maxOrder,
       checked: false
     });
@@ -2017,16 +2099,22 @@ function renderShoppingItemCard(item, idx, groupItems, sortMode) {
   const isManual = sortMode === 'manual';
   const aisle = capFirst(item.aisle || 'General');
   const store = capFirst(item.store || 'General');
+  const brand = capFirst(item.brand || getRememberedBrand(item.name) || '');
+  const onlyOffer = !!item.onlyOnOffer;
   return `
     <div class="bg-white p-3.5 rounded-2xl border border-stone-200/80 space-y-2.5 ${item.checked ? 'opacity-60' : ''}">
       <div class="flex items-center justify-between gap-2 min-w-0">
         <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
           <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleShopItem('${item.id}', ${!item.checked})" class="w-5 h-5 accent-sage shrink-0" />
           <div class="min-w-0">
-            <span class="text-sm font-semibold block truncate ${item.checked ? 'line-through' : ''}">${capFirst(item.name)}</span>
+            <div class="flex items-baseline gap-1.5 flex-wrap">
+              <span class="text-sm font-semibold truncate ${item.checked ? 'line-through' : ''}">${capFirst(item.name)}</span>
+              ${brand ? `<span class="text-[11px] font-medium text-ink-muted">(${brand})</span>` : ''}
+            </div>
             <div class="flex flex-wrap gap-1 mt-0.5 text-[10px]">
               <span class="bg-sand text-ink-muted font-semibold px-1.5 py-0.5 rounded">${aisle}</span>
               ${store !== 'General' ? `<span class="bg-terracotta-light text-terracotta font-semibold px-1.5 py-0.5 rounded">${store}</span>` : ''}
+              ${onlyOffer ? `<span class="bg-amber-100 text-amber-800 font-semibold px-1.5 py-0.5 rounded">Solo si oferta</span>` : ''}
             </div>
           </div>
         </label>
@@ -2202,9 +2290,12 @@ window.addManualShoppingItem = async (e) => {
   const mem = getRememberedPrice(name);
   const maxOrder = state.shopping.reduce((m, i) => Math.max(m, i.order || 0), 0);
   await addDoc(collection(db, 'shopping'), {
-    name, qty, unit, aisle, store,
+    name,
+    brand: getRememberedBrand(name),
+    qty, unit, aisle, store,
     price: mem.price,
     priceMode: mem.priceMode,
+    onlyOnOffer: false,
     order: maxOrder + 1,
     checked: false
   });
@@ -2213,6 +2304,7 @@ window.addManualShoppingItem = async (e) => {
 };
 
 window.toggleShopItem = (id, checked) => updateDoc(doc(db, 'shopping', id), { checked });
+window.toggleShopOffer = (id, onlyOnOffer) => updateDoc(doc(db, 'shopping', id), { onlyOnOffer: !!onlyOnOffer });
 window.updateShopQty = (id, qtyVal) => updateDoc(doc(db, 'shopping', id), { qty: qtyVal.trim() || '1' });
 window.updateShopUnit = (id, unitVal) => {
   if (unitVal === '__NEW__') return;
@@ -2552,12 +2644,14 @@ window.confirmWeeklyShop = async () => {
     maxOrder++;
     await addDoc(collection(db, 'shopping'), {
       name: capFirst(item.name),
+      brand: getRememberedBrand(item.name),
       qty: item.qty || '1',
       unit: capFirst(item.unit || 'Unidades'),
       aisle: capFirst(item.aisle || 'General'),
       store: capFirst(item.store || 'General'),
       price: mem.price,
       priceMode: mem.priceMode,
+      onlyOnOffer: false,
       order: maxOrder,
       checked: false
     });
@@ -2604,5 +2698,5 @@ window.exportBackupJSON = () => {
 };
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=19').then((reg) => reg.update()).catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=20').then((reg) => reg.update()).catch(() => {});
 }
