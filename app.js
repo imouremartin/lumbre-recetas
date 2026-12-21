@@ -1445,7 +1445,7 @@ Usa una o varias categorías de esta lista en "categories": ${getAllCategories()
 Usa exclusivamente etiquetas de esta lista: ${getAllTags().join(', ')}.
 Para cada paso indica en "frameIndex" el número de captura (0 a ${capturedFrames.length - 1}) que mejor ilustra ese paso, y en "coverIndex" el número de captura del plato terminado.
 Si solo se ven ingredientes escritos y no todos los pasos, deduce y redacta los pasos completos y lógicos.
-Devuelve ÚNICAMENTE JSON puro (sin \`\`\`json) con esta estructura:
+Devuelve ÚNICAMENTE JSON puro (sin bloques markdown json) con esta estructura:
 {"title":"","categories":["Comida"],"prepTime":25,"servings":2,"tags":["Carne"],"coverIndex":${Math.max(0, capturedFrames.length - 1)},"ingredients":[{"qty":"200","unit":"g","name":"Ingrediente"}],"steps":[{"text":"Paso 1","frameIndex":0}]}`;
 
     parts.push({ text: prompt });
@@ -1999,4 +1999,147 @@ window.addPlannerEntry = async (day, mealKey, recipeId, assignedFor) => {
   const dayObj = { ...(nextDays[day] || {}) };
   const current = normalizeSlotEntries(dayObj[mealKey]);
   if (assignedFor === 'both') {
-    dayObj[mealKey] = [{ recipeId, for: '
+    dayObj[mealKey] = [{ recipeId, for: 'both' }];
+  } else {
+    const filtered = current.filter(e => e.for !== 'both' && e.for !== assignedFor);
+    filtered.push({ recipeId, for: assignedFor });
+    dayObj[mealKey] = filtered;
+  }
+  nextDays[day] = dayObj;
+  await setDoc(doc(db, 'shared', 'weeklyPlanner'), { days: nextDays });
+  closeModal();
+};
+
+window.removePlannerEntry = async (day, mealKey, idx) => {
+  const nextDays = { ...(state.planner.days || {}) };
+  const dayObj = { ...(nextDays[day] || {}) };
+  const current = normalizeSlotEntries(dayObj[mealKey]);
+  current.splice(idx, 1);
+  if (current.length) dayObj[mealKey] = current;
+  else delete dayObj[mealKey];
+  nextDays[day] = dayObj;
+  await setDoc(doc(db, 'shared', 'weeklyPlanner'), { days: nextDays });
+};
+
+window.clearWeekPlan = async () => {
+  await setDoc(doc(db, 'shared', 'weeklyPlanner'), { days: {} });
+  showToast('Menú semanal reiniciado');
+};
+
+// COMPRA SEMANAL
+window.weeklyDraftList = [];
+window.openWeeklyShopModal = () => {
+  const entries = [];
+  Object.values(state.planner.days || {}).forEach(dayObj => {
+    Object.values(dayObj || {}).forEach(val => {
+      normalizeSlotEntries(val).forEach(e => entries.push(e));
+    });
+  });
+
+  const grouped = {};
+  entries.forEach(entry => {
+    const r = state.recipes.find(x => x.id === entry.recipeId);
+    if (!r) return;
+    const peopleFactor = entry.for === 'both' ? 1 : 0.5;
+    (r.ingredients || []).forEach(ing => {
+      const norm = normalizeShoppingUnitAndQty(ing.qty, ing.unit, peopleFactor);
+      const key = `${ing.name.toLowerCase().trim()}__${norm.unit.toLowerCase()}`;
+      if (!grouped[key]) grouped[key] = { name: capFirst(ing.name), numQty: 0, unit: norm.unit };
+      grouped[key].numQty += (parseQty(norm.qty) || 1);
+    });
+  });
+
+  window.weeklyDraftList = Object.values(grouped).map(item => ({
+    name: item.name,
+    qty: formatQty(item.numQty, 1) || '1',
+    unit: item.unit
+  }));
+
+  if (!window.weeklyDraftList.length) return showToast('Añade primero recetas al menú semanal');
+
+  openModal(`
+    <div class="flex items-center justify-between px-5 pt-5 pb-3 border-b border-stone-200/70 shrink-0">
+      <h3 class="font-editorial text-xl font-semibold">Compra de toda la semana</h3>
+      <button type="button" onclick="closeModal()" class="text-xl text-ink-muted w-8 h-8 flex items-center justify-center">✕</button>
+    </div>
+    <div class="flex-1 overflow-y-auto px-5 py-3 space-y-2">
+      <p class="text-xs text-ink-muted mb-2">De base en Unidades (puedes cambiar cantidad o medida antes de enviar):</p>
+      ${window.weeklyDraftList.map((item, idx) => `
+        <div class="bg-white p-2.5 rounded-xl border border-stone-200 space-y-1.5 text-xs">
+          <label class="flex items-center gap-2 font-semibold text-ink">
+            <input type="checkbox" checked data-widx="${idx}" class="week-pick accent-sage w-4 h-4 shrink-0" />
+            <span class="truncate">${item.name}</span>
+          </label>
+          <div class="flex items-center gap-1.5 pl-6">
+            <input type="text" value="${item.qty}" onchange="window.weeklyDraftList[${idx}].qty = this.value.trim() || '1'" class="w-16 bg-paper border border-stone-200 rounded-lg px-2 py-1 text-center font-semibold" />
+            <select onchange="handleUnitSelectChange(this); window.weeklyDraftList[${idx}].unit = this.value" class="flex-1 bg-paper border border-stone-200 rounded-lg px-2 py-1 unit-select">
+              ${buildUnitOptionsHTML(item.unit)}
+            </select>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="px-5 py-3.5 bg-white border-t border-stone-200 shrink-0">
+      <button type="button" onclick="confirmWeeklyShop()" class="w-full bg-sage text-white font-semibold py-3 rounded-xl text-sm">Enviar seleccionados a la compra</button>
+    </div>
+  `);
+};
+
+window.confirmWeeklyShop = async () => {
+  const picks = [...document.querySelectorAll('.week-pick:checked')].map(el => parseInt(el.dataset.widx));
+  for (const idx of picks) {
+    const item = window.weeklyDraftList[idx];
+    const mem = getRememberedPrice(item.name);
+    await addDoc(collection(db, 'shopping'), {
+      name: capFirst(item.name),
+      qty: item.qty || '1',
+      unit: capFirst(item.unit || 'Unidades'),
+      price: mem.price,
+      priceMode: mem.priceMode,
+      checked: false
+    });
+  }
+  closeModal();
+  switchTab('shopping');
+  showToast('Productos semanales enviados a la lista');
+};
+
+// TEMPORIZADORES
+window.startTimer = (mins, label) => {
+  const id = Date.now();
+  state.timers.push({ id, label, remaining: mins * 60 });
+  renderTimers();
+  const iv = setInterval(() => {
+    const t = state.timers.find(x => x.id === id);
+    if (!t) return clearInterval(iv);
+    t.remaining--;
+    if (t.remaining <= 0) {
+      clearInterval(iv);
+      alert('⏰ ¡Tiempo terminado: ' + label + '!');
+      state.timers = state.timers.filter(x => x.id !== id);
+    }
+    renderTimers();
+  }, 1000);
+};
+
+function renderTimers() {
+  document.getElementById('timers-bar').innerHTML = state.timers.map(t => {
+    const m = Math.floor(t.remaining / 60);
+    const s = String(t.remaining % 60).padStart(2, '0');
+    return `<div class="bg-ink text-white text-xs font-semibold px-3.5 py-2 rounded-full shadow-lg flex items-center gap-2">⏱ ${t.label}: ${m}:${s} <button onclick="state.timers=state.timers.filter(x=>x.id!==${t.id});renderTimers()">✕</button></div>`;
+  }).join('');
+}
+
+// COPIA DE SEGURIDAD CON NOMBRE DE LUMBRE Y FECHA
+window.exportBackupJSON = () => {
+  const today = new Date().toISOString().slice(0, 10);
+  const blob = new Blob([JSON.stringify(state.recipes, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `lumbre-recetario-copia-${today}.json`;
+  a.click();
+};
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js?v=17').then((reg) => reg.update()).catch(() => {});
+}
