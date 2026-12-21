@@ -38,8 +38,11 @@ window.state = {
   essentials: [],
   priceMemory: {},
   customUnits: [],
+  hiddenUnits: [],
   customAisles: [],
+  hiddenAisles: [],
   customStores: [],
+  hiddenStores: [],
   customCategories: [],
   hiddenCategories: [],
   customTags: [],
@@ -163,9 +166,21 @@ window.autoResizeTextarea = (el) => {
   el.style.height = (el.scrollHeight + 2) + 'px';
 };
 
-window.getAllUnits = () => [...new Set([...DEFAULT_UNITS, ...(state.customUnits || []).map(capFirst)])];
-window.getAllAisles = () => [...new Set([...DEFAULT_AISLES, ...(state.customAisles || []).map(capFirst)])];
-window.getAllStores = () => [...new Set([...DEFAULT_STORES, ...(state.customStores || []).map(capFirst)])];
+window.getAllUnits = () => {
+  const hidden = new Set((state.hiddenUnits || []).map(u => u.toLowerCase()));
+  const unique = [...new Set([...DEFAULT_UNITS, ...(state.customUnits || []).map(capFirst)])].filter(u => !hidden.has(u.toLowerCase()));
+  return unique.length ? unique : ['Unidades'];
+};
+window.getAllAisles = () => {
+  const hidden = new Set((state.hiddenAisles || []).map(a => a.toLowerCase()));
+  const unique = [...new Set([...DEFAULT_AISLES, ...(state.customAisles || []).map(capFirst)])].filter(a => !hidden.has(a.toLowerCase()));
+  return unique.length ? unique : ['General'];
+};
+window.getAllStores = () => {
+  const hidden = new Set((state.hiddenStores || []).map(s => s.toLowerCase()));
+  const unique = [...new Set([...DEFAULT_STORES, ...(state.customStores || []).map(capFirst)])].filter(s => !hidden.has(s.toLowerCase()));
+  return unique.length ? unique : ['General'];
+};
 
 window.getAllCategories = () => {
   const hidden = new Set((state.hiddenCategories || []).map(c => c.toLowerCase()));
@@ -308,6 +323,117 @@ window.renderSettingsLists = () => {
       </span>
     `).join('');
   }
+  const aislesEl = document.getElementById('settings-aisles-list');
+  if (aislesEl) {
+    const aisles = getAllAisles();
+    aislesEl.innerHTML = aisles.map(a => `
+      <span class="inline-flex items-center gap-1.5 bg-paper border border-stone-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-ink">
+        ${a}
+        ${aisles.length > 1 ? `<button type="button" onclick="removeSettingAisle('${a.replace(/'/g, "\\'")}')" class="text-stone-400 hover:text-red-600 ml-0.5">✕</button>` : ''}
+      </span>
+    `).join('');
+  }
+  const storesEl = document.getElementById('settings-stores-list');
+  if (storesEl) {
+    const stores = getAllStores();
+    storesEl.innerHTML = stores.map(s => `
+      <span class="inline-flex items-center gap-1.5 bg-paper border border-stone-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-ink">
+        ${s}
+        ${stores.length > 1 ? `<button type="button" onclick="removeSettingStore('${s.replace(/'/g, "\\'")}')" class="text-stone-400 hover:text-red-600 ml-0.5">✕</button>` : ''}
+      </span>
+    `).join('');
+  }
+  const unitsEl = document.getElementById('settings-units-list');
+  if (unitsEl) {
+    const units = getAllUnits();
+    unitsEl.innerHTML = units.map(u => `
+      <span class="inline-flex items-center gap-1.5 bg-paper border border-stone-200 px-3 py-1.5 rounded-xl text-xs font-semibold text-ink">
+        ${u}
+        ${units.length > 1 ? `<button type="button" onclick="removeSettingUnit('${u.replace(/'/g, "\\'")}')" class="text-stone-400 hover:text-red-600 ml-0.5">✕</button>` : ''}
+      </span>
+    `).join('');
+  }
+};
+
+window.addSettingAisle = async () => {
+  const inp = document.getElementById('settings-new-aisle');
+  const clean = capFirst((inp?.value || '').trim());
+  if (!clean) return;
+  state.customAisles = [...new Set([...(state.customAisles || []), clean])];
+  state.hiddenAisles = (state.hiddenAisles || []).filter(a => a.toLowerCase() !== clean.toLowerCase());
+  await setDoc(doc(db, 'shared', 'aisles'), { list: state.customAisles, hidden: state.hiddenAisles });
+  inp.value = '';
+  populateFilterDropdowns();
+  renderSettingsLists();
+  showToast(`Pasillo "${clean}" añadido`);
+};
+
+window.removeSettingAisle = async (name) => {
+  if (getAllAisles().length <= 1) return;
+  if (!confirm(`¿Eliminar el pasillo "${name}"?`)) return;
+  const lower = name.toLowerCase();
+  state.customAisles = (state.customAisles || []).filter(a => a.toLowerCase() !== lower);
+  if (DEFAULT_AISLES.some(a => a.toLowerCase() === lower)) {
+    state.hiddenAisles = [...new Set([...(state.hiddenAisles || []), capFirst(name)])];
+  }
+  await setDoc(doc(db, 'shared', 'aisles'), { list: state.customAisles, hidden: state.hiddenAisles });
+  populateFilterDropdowns();
+  renderSettingsLists();
+  showToast(`Pasillo "${name}" eliminado`);
+};
+
+window.addSettingStore = async () => {
+  const inp = document.getElementById('settings-new-store');
+  const clean = capFirst((inp?.value || '').trim());
+  if (!clean) return;
+  state.customStores = [...new Set([...(state.customStores || []), clean])];
+  state.hiddenStores = (state.hiddenStores || []).filter(s => s.toLowerCase() !== clean.toLowerCase());
+  await setDoc(doc(db, 'shared', 'stores'), { list: state.customStores, hidden: state.hiddenStores });
+  inp.value = '';
+  populateFilterDropdowns();
+  renderSettingsLists();
+  showToast(`Supermercado "${clean}" añadido`);
+};
+
+window.removeSettingStore = async (name) => {
+  if (getAllStores().length <= 1) return;
+  if (!confirm(`¿Eliminar el supermercado "${name}"?`)) return;
+  const lower = name.toLowerCase();
+  state.customStores = (state.customStores || []).filter(s => s.toLowerCase() !== lower);
+  if (DEFAULT_STORES.some(s => s.toLowerCase() === lower)) {
+    state.hiddenStores = [...new Set([...(state.hiddenStores || []), capFirst(name)])];
+  }
+  await setDoc(doc(db, 'shared', 'stores'), { list: state.customStores, hidden: state.hiddenStores });
+  populateFilterDropdowns();
+  renderSettingsLists();
+  showToast(`Supermercado "${name}" eliminado`);
+};
+
+window.addSettingUnit = async () => {
+  const inp = document.getElementById('settings-new-unit');
+  const clean = capFirst((inp?.value || '').trim());
+  if (!clean) return;
+  state.customUnits = [...new Set([...(state.customUnits || []), clean])];
+  state.hiddenUnits = (state.hiddenUnits || []).filter(u => u.toLowerCase() !== clean.toLowerCase());
+  await setDoc(doc(db, 'shared', 'units'), { list: state.customUnits, hidden: state.hiddenUnits });
+  inp.value = '';
+  populateFilterDropdowns();
+  renderSettingsLists();
+  showToast(`Unidad "${clean}" añadida`);
+};
+
+window.removeSettingUnit = async (name) => {
+  if (getAllUnits().length <= 1) return;
+  if (!confirm(`¿Eliminar la unidad "${name}"?`)) return;
+  const lower = name.toLowerCase();
+  state.customUnits = (state.customUnits || []).filter(u => u.toLowerCase() !== lower);
+  if (DEFAULT_UNITS.some(u => u.toLowerCase() === lower)) {
+    state.hiddenUnits = [...new Set([...(state.hiddenUnits || []), capFirst(name)])];
+  }
+  await setDoc(doc(db, 'shared', 'units'), { list: state.customUnits, hidden: state.hiddenUnits });
+  populateFilterDropdowns();
+  renderSettingsLists();
+  showToast(`Unidad "${name}" eliminada`);
 };
 
 window.addSettingCategory = async () => {
@@ -519,21 +645,27 @@ function initRealtimeListeners() {
   onSnapshot(doc(db, 'shared', 'units'), (snap) => {
     if (snap.exists()) {
       state.customUnits = snap.data().list || [];
+      state.hiddenUnits = snap.data().hidden || [];
       populateFilterDropdowns();
+      renderSettingsLists();
     }
   });
 
   onSnapshot(doc(db, 'shared', 'aisles'), (snap) => {
     if (snap.exists()) {
       state.customAisles = snap.data().list || [];
+      state.hiddenAisles = snap.data().hidden || [];
       populateFilterDropdowns();
+      renderSettingsLists();
     }
   });
 
   onSnapshot(doc(db, 'shared', 'stores'), (snap) => {
     if (snap.exists()) {
       state.customStores = snap.data().list || [];
+      state.hiddenStores = snap.data().hidden || [];
       populateFilterDropdowns();
+      renderSettingsLists();
     }
   });
 
@@ -1729,9 +1861,19 @@ window.openEssentialsShopModal = () => {
                 ${buildUnitOptionsHTML(item.unit)}
               </select>
             </div>
-            <div class="flex items-center gap-1.5 pl-6 text-[10px]">
-              <span class="bg-sand text-ink-muted font-semibold px-2 py-0.5 rounded-md">${item.aisle}</span>
-              <span class="bg-terracotta-light text-terracotta font-semibold px-2 py-0.5 rounded-md">${item.store}</span>
+            <div class="grid grid-cols-2 gap-1.5 pl-6 pt-1">
+              <div>
+                <label class="text-[9px] font-semibold uppercase tracking-wider text-ink-soft block mb-0.5">Pasillo</label>
+                <select onchange="handleAisleSelectChange(this); window.essentialsDraftList[${idx}].aisle = this.value" class="w-full bg-paper border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-medium aisle-select">
+                  ${buildAisleOptionsHTML(item.aisle)}
+                </select>
+              </div>
+              <div>
+                <label class="text-[9px] font-semibold uppercase tracking-wider text-ink-soft block mb-0.5">Supermercado</label>
+                <select onchange="handleStoreSelectChange(this); window.essentialsDraftList[${idx}].store = this.value" class="w-full bg-paper border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-medium store-select">
+                  ${buildStoreOptionsHTML(item.store)}
+                </select>
+              </div>
             </div>
           </div>
         `;
@@ -2378,6 +2520,20 @@ window.openWeeklyShopModal = () => {
               ${buildUnitOptionsHTML(item.unit)}
             </select>
           </div>
+          <div class="grid grid-cols-2 gap-1.5 pl-6 pt-1">
+            <div>
+              <label class="text-[9px] font-semibold uppercase tracking-wider text-ink-soft block mb-0.5">Pasillo</label>
+              <select onchange="handleAisleSelectChange(this); window.weeklyDraftList[${idx}].aisle = this.value" class="w-full bg-paper border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-medium aisle-select">
+                ${buildAisleOptionsHTML(item.aisle)}
+              </select>
+            </div>
+            <div>
+              <label class="text-[9px] font-semibold uppercase tracking-wider text-ink-soft block mb-0.5">Supermercado</label>
+              <select onchange="handleStoreSelectChange(this); window.weeklyDraftList[${idx}].store = this.value" class="w-full bg-paper border border-stone-200 rounded-lg px-2 py-1 text-[11px] font-medium store-select">
+                ${buildStoreOptionsHTML(item.store)}
+              </select>
+            </div>
+          </div>
         </div>
       `).join('')}
     </div>
@@ -2448,5 +2604,5 @@ window.exportBackupJSON = () => {
 };
 
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js?v=18').then((reg) => reg.update()).catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=19').then((reg) => reg.update()).catch(() => {});
 }
